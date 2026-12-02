@@ -21,8 +21,8 @@ export default async function SignInPage({
         <p className="eyebrow">Account</p>
         <h1>Sign in</h1>
         <p className="text-sm text-[var(--text-muted)]">
-          An account carries your progress between devices and unlocks Diet, Train and Ops. The
-          study sections work signed out, exactly as before.
+          An account carries your study progress between devices. Everything works signed out,
+          too.
         </p>
       </div>
 

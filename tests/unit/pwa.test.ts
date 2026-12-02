@@ -243,13 +243,8 @@ function loadServiceWorker(): SwModule {
   runInNewContext(source, context)
 
   // The worker is only useful — and Chrome only counts it as installable — if
-  // it actually wires up a fetch handler. `push` and `notificationclick` were
-  // added alongside; a worker that subscribes to push but never listens for it
-  // earns Chrome's own "site updated in the background" notice instead of a
-  // reminder.
-  expect(listeners).toEqual(
-    expect.arrayContaining(['install', 'activate', 'fetch', 'message', 'push', 'notificationclick']),
-  )
+  // it actually wires up a fetch handler.
+  expect(listeners).toEqual(expect.arrayContaining(['install', 'activate', 'fetch', 'message']))
   return box.exports
 }
 
@@ -279,10 +274,10 @@ describe('service worker routing', () => {
     })
   })
 
-  it('serves content pages stale-while-revalidate', () => {
+  it('serves content pages network-first, so a deploy is never hidden behind an old copy', () => {
     for (const path of ['/today', '/revise/sheets', '/ai-ml/transformers', '/dsa/arrays-hashing']) {
       expect(route(`${ORIGIN}${path}`, { mode: 'navigate' }), path).toEqual({
-        strategy: 'stale-while-revalidate',
+        strategy: 'network-first',
         cache: sw.CACHES.pages,
       })
     }
@@ -290,7 +285,7 @@ describe('service worker routing', () => {
 
   it('treats an RSC payload as a page so in-app navigation survives offline', () => {
     expect(route(`${ORIGIN}/revise/sheets?_rsc=1a2b3`, { mode: 'cors', rsc: true })).toEqual({
-      strategy: 'stale-while-revalidate',
+      strategy: 'network-first',
       cache: sw.CACHES.pages,
     })
   })
@@ -314,16 +309,6 @@ describe('service worker routing', () => {
   it('never intercepts cross-origin requests', () => {
     expect(route(`${OTHER}/wp-content/2026/01/hero.jpg`)).toBeNull()
     expect(route('https://platform.theverge.com/wp-content/hero.jpg')).toBeNull()
-  })
-
-  it('does not cache the push routes it gained, or anything else personal', () => {
-    // Adding push handlers must not add cache routes. `/api/push/*` carries a
-    // device registration and a send; a cached copy of either would be both
-    // useless and personal.
-    for (const path of ['/api/push/subscribe', '/api/push/unsubscribe', '/api/push/send', '/api/push/test']) {
-      expect(route(`${ORIGIN}${path}`, { method: 'POST' }), path).toBeNull()
-      expect(route(`${ORIGIN}${path}`), path).toBeNull()
-    }
   })
 
   it('leaves the image proxy and any future API route alone', () => {

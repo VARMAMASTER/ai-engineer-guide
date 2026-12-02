@@ -31,7 +31,7 @@ describe('a brief that declines to speak also declines to advise', () => {
   })
 
   it('still attaches it once the brief has something to say, decision intact', async () => {
-    const row = { id: 'x', title: 't', body: 'b', apps: ['diet'], severity: 'act', state: 'dismissed' }
+    const row = { id: 'x', title: 't', body: 'b', apps: ['learn'], severity: 'act', state: 'dismissed' }
     const { client } = fakeDb([row])
     const proposals = await proposalsFor(client, { date: TODAY, status: 'ready' })
     expect(proposals).toEqual([row])
@@ -42,13 +42,15 @@ describe('the stored payload is validated in both directions', () => {
   it('round-trips a real brief', async () => {
     const brief = await buildBrief({
       timelines: [
-        timelineOf('diet', 'iiiooooooooooo', { trend: 'ffffffffffffff' }),
         timelineOf('learn', 'iiioooooooooob'),
+        timelineOf('notes', 'oooooooooooobo'),
       ],
       today: TODAY,
     })
     const parsed = parseStoredBrief(JSON.parse(JSON.stringify(brief)))
     expect(parsed).not.toBeNull()
+    expect(brief.observations.length).toBeGreaterThan(0)
+    expect(brief.observations.length).toBeGreaterThan(0)
     expect(parsed?.observations.length).toBe(brief.observations.length)
   })
 

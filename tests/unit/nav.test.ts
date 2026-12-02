@@ -13,8 +13,8 @@ import {
 import { NAV_ICON_NAMES } from '@/components/NavIcon'
 
 describe('nav apps', () => {
-  it('is the five apps of the system, in tab-bar order', () => {
-    expect(NAV_APPS.map((a) => a.id)).toEqual(['today', 'learn', 'diet', 'train', 'ops'])
+  it('is Today and Learn, in tab-bar order — the app is learning-only', () => {
+    expect(NAV_APPS.map((a) => a.id)).toEqual(['today', 'learn'])
   })
 
   it('keeps every tab-bar label under 10 characters', () => {
@@ -71,10 +71,11 @@ describe('nav destinations', () => {
     expect(NAV_DESTINATIONS).toContain(SETTINGS_ITEM.href)
   })
 
-  it('adds the three new apps and nothing else the old flat nav did not have', () => {
-    expect(NAV_DESTINATIONS).toEqual(
-      expect.arrayContaining(['/today', '/diet', '/train', '/ops', '/settings']),
-    )
+  it('reaches Today and Settings, and none of the removed apps', () => {
+    expect(NAV_DESTINATIONS).toEqual(expect.arrayContaining(['/today', '/settings']))
+    for (const gone of ['/diet', '/train', '/ops', '/food']) {
+      expect(NAV_DESTINATIONS).not.toContain(gone)
+    }
   })
 })
 
@@ -128,11 +129,8 @@ describe('appFor', () => {
     expect(appFor('/revise/sheets')?.id).toBe('learn')
   })
 
-  it('keeps Today, Diet, Train and Ops out of Learn', () => {
+  it('keeps Today out of Learn', () => {
     expect(appFor('/today')?.id).toBe('today')
-    expect(appFor('/diet')?.id).toBe('diet')
-    expect(appFor('/train')?.id).toBe('train')
-    expect(appFor('/ops')?.id).toBe('ops')
   })
 
   it('claims no app for a route outside the tab bar', () => {

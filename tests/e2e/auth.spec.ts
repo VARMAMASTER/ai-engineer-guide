@@ -35,15 +35,6 @@ test.describe('the learning half stays login-free', () => {
     expect(response.headers()['set-cookie']).toBeUndefined()
     expect(response.headers()['cache-control'] ?? '').not.toContain('no-store')
   })
-
-  test('the mini-app landing pages are public gates, not redirects', async ({ page }) => {
-    for (const href of ['/diet', '/train', '/ops']) {
-      const response = await page.goto(href)
-      expect(response?.status(), `${href} should answer 200`).toBe(200)
-      expect(page.url(), `${href} is a permanent tab and must render`).not.toContain('/sign-in')
-      await expect(page.locator('h1')).toBeVisible()
-    }
-  })
 })
 
 test.describe('the private half is gated', () => {
@@ -53,13 +44,6 @@ test.describe('the private half is gated', () => {
     await page.goto('/account')
     await expect(page).toHaveURL(/\/sign-in\?next=%2Faccount/)
     await expect(page.getByRole('heading', { level: 1, name: 'Sign in' })).toBeVisible()
-  })
-
-  test('everything inside a mini-app is gated', async ({ page }) => {
-    for (const href of ['/diet/log', '/train/session', '/ops/todos']) {
-      await page.goto(href)
-      await expect(page, `${href} must require a session`).toHaveURL(/\/sign-in\?next=/)
-    }
   })
 
   test('the export endpoint refuses an anonymous request', async ({ request }) => {

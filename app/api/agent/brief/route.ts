@@ -1,7 +1,6 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/db/server'
 import { getCurrentUser } from '@/lib/auth/user'
-import { loadDietSnapshot } from '@/app/diet/_data/queries'
 import { buildBrief } from '@/lib/agent/brief'
 import { collectTimelines } from '@/lib/agent/collect'
 import { synthesise } from '@/lib/agent/model'
@@ -116,19 +115,7 @@ export async function POST(request: Request) {
       )
     }
 
-    // Diet is read through its own query module, which owns the shape of a
-    // Diet snapshot. A failure there costs the Diet card, not the brief.
-    let diet = null
-    let dietError: string | null = null
-    try {
-      const loaded = await loadDietSnapshot('/today')
-      diet = loaded.error ? null : loaded.snapshot
-      dietError = loaded.error
-    } catch (error) {
-      dietError = String(error).slice(0, 200)
-    }
-
-    const { timelines } = await collectTimelines({ supabase, today: date, diet, dietError })
+    const { timelines } = await collectTimelines({ supabase, today: date })
 
     const brief = await buildBrief({
       timelines,

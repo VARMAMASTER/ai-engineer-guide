@@ -13,10 +13,6 @@ export const STORAGE_KEY = 'aeg.progress.v1'
 export const STATIC_ROUTES = [
   '/',
   '/today',
-  // The three apps that have a tab and a landing page but no features yet.
-  '/diet',
-  '/train',
-  '/ops',
   '/roadmap',
   '/courses',
   '/dsa',

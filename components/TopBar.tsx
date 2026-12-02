@@ -10,7 +10,6 @@ import { SETTINGS_ITEM, isActive } from '@/lib/nav'
 import { useUser } from '@/lib/auth/useUser'
 import { ACCOUNT_PATH } from '@/lib/auth/routes'
 import { DB_CONFIGURED } from '@/lib/db/env'
-import AppSwitcher from './AppSwitcher'
 import Meter from './Meter'
 import NavIcon from './NavIcon'
 import ThemeToggle from './ThemeToggle'
@@ -67,10 +66,14 @@ export default function TopBar() {
   return (
     <header className="panel sticky top-0 z-30 rounded-none border-x-0 border-t-0">
       <div className="flex min-h-[var(--topbar-h)] items-center gap-2 px-3 py-2 md:gap-6 md:px-8">
-        {/* The way out of wherever you are. First control in the bar, at every
-            width: installed as a PWA there is no browser back button behind it,
-            so this is the only one. */}
-        <AppSwitcher />
+        {/* Phones have no sidebar, so the name lives here and doubles as the
+            way home. The bottom tab bar and the breadcrumb do the rest. */}
+        <Link
+          href="/today"
+          className="readout -ml-1 inline-flex min-h-11 items-center rounded-[var(--radius-sm)] px-1 font-medium text-[var(--text)] md:hidden"
+        >
+          UNYFIDE
+        </Link>
 
         <div className="flex min-w-0 items-baseline gap-3 md:gap-5">
           {startDate === null && hydrated ? (

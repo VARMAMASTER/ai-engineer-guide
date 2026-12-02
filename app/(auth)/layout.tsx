@@ -4,9 +4,7 @@ import Link from 'next/link'
  * The frame for sign-in and sign-up.
  *
  * The app's own chrome stands aside here (see `components/useBareChrome.ts`):
- * the five app tabs, the workspace switcher and the study-progress readouts are
- * all wrong on a login screen. The tabs are worse than clutter — tapping Diet
- * goes to `/diet`, whose interior needs a session, which sends you back here.
+ * the app tabs and the study-progress readouts are wrong on a login screen.
  *
  * What replaces them is deliberately one link. Installed as a PWA there is no
  * browser back button, so a page with no way out is a trap; that is the same
@@ -46,12 +44,12 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
 
       <footer className="px-4 pb-8 md:px-8">
         <p className="hint mx-auto max-w-md">
-          The study side — the 180-day plan, DSA, system design and revision —
-          needs no account.{' '}
+          Everything — the 180-day plan, DSA, system design and revision — works
+          without an account.{' '}
           <Link href="/today" className="underline underline-offset-4">
             Use it without signing in
           </Link>
-          . An account is only for your diet, training and task data.
+          . An account only syncs your progress across devices.
         </p>
       </footer>
     </div>

@@ -14,7 +14,7 @@ import { useBareChrome } from './useBareChrome'
  * expanded under their app, and rendering both would give the page two live
  * copies of the same navigation.
  *
- * Nothing is rendered for an app with no sections (Today, Diet, Train, Ops) or
+ * Nothing is rendered for an app with no sections (Today) or
  * for a route outside the tab bar (Settings, the kit, the offline page) — an
  * empty strip is a bar of chrome that says nothing.
  *

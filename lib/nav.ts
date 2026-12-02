@@ -1,7 +1,7 @@
 /**
  * Navigation, in two levels.
  *
- * Level one is APPS. Five of them, permanently: Today, Learn, Diet, Train, Ops.
+ * Level one is APPS: Today and Learn.
  * They are the bottom tab bar on a phone and the top of the rail on a desktop,
  * and the set does not change — a tab bar whose contents move under your thumb
  * is not a tab bar. Level two is SECTIONS, which live inside one app and are
@@ -68,9 +68,6 @@ export const SETTINGS_ITEM: NavItem = {
 export const NAV_APPS: NavApp[] = [
   { id: 'today', href: '/today', label: 'Today', short: 'Today', sections: [] },
   { id: 'learn', href: '/roadmap', label: 'Learn', short: 'Learn', sections: LEARN_SECTIONS },
-  { id: 'diet', href: '/diet', label: 'Diet', short: 'Diet', sections: [] },
-  { id: 'train', href: '/train', label: 'Train', short: 'Train', sections: [] },
-  { id: 'ops', href: '/ops', label: 'Ops', short: 'Ops', sections: [] },
 ]
 
 /**

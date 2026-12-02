@@ -3,9 +3,10 @@ import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
 
 /**
- * The mini-apps are bounded contexts (spec 2026-09-14, section 4.2): Diet,
- * Train, Ops and Learn each own their routes, logic and schema namespace, and
- * none may import another. Deleting any one must leave the rest building.
+ * Mini-apps are bounded contexts (spec 2026-09-14, section 4.2): each owns its
+ * routes, logic and schema namespace, and none may import another. Since
+ * 2026-12-02 Learn is the only one (Diet, Train and Ops were removed); add a
+ * new app's id to APPS below and the boundary applies to it automatically.
  *
  * That boundary is enforced here rather than described in a document, because a
  * boundary that lives only in a spec lasts until the first deadline — and it
@@ -18,7 +19,7 @@ import nextTs from "eslint-config-next/typescript";
  * gets a richer shared type in `lib/summary`, never a direct import of another
  * app's internals — which is the exact move this rule exists to prevent.
  */
-const APPS = ["diet", "train", "ops", "learn"];
+const APPS = ["learn"];
 
 const boundaryRules = APPS.map((app) => ({
   files: [`lib/${app}/**/*.{ts,tsx}`, `app/${app}/**/*.{ts,tsx}`],

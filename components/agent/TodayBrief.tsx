@@ -167,8 +167,8 @@ export default function TodayBrief() {
 
       {!brief ? (
         <p className="text-sm text-[var(--text-muted)]">
-          One sentence about how Learn, Diet, Train and Ops are going together — the thing none of
-          them would say on its own. It reads what is already logged; it never changes any of it.
+          A short read on how your study has gone over the last two weeks. It reads what you have
+          already ticked off; it never changes any of it.
         </p>
       ) : null}
 

@@ -7,11 +7,7 @@ import { isSignedOutOnlyPath } from '@/lib/auth/routes'
  * True on the sign-in and sign-up pages, where the app's chrome is wrong.
  *
  * The root layout wraps every route in `Shell`, so the auth pages were getting
- * the full frame: five app tabs, the workspace switcher, and the study-progress
- * readouts. The owner noticed and asked why — reasonably, because it is worse
- * than clutter. Tapping Diet from the sign-in page goes to `/diet`, whose
- * interior needs a session, which sends you back to sign-in. The nav advertises
- * destinations that return you to where you are.
+ * the full frame: app tabs and the study-progress readouts.
  *
  * The progress readouts are wrong there for a second reason: DAY 022 / 180 and
  * a streak belong to a person, and nobody is identified yet.

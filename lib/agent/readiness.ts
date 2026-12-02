@@ -19,8 +19,12 @@ import { activeDays, hasVariation } from './timeline'
 /** Days on which at least one app recorded something, across the window. */
 export const MIN_ACTIVE_DAYS = 5
 
-/** Apps that must each have real history before a cross-app brief is honest. */
-export const MIN_ACTIVE_APPS = 2
+/**
+ * Apps that must each have real history before a brief is worth showing.
+ * Was 2 while Diet/Train/Ops existed; Learn is now the only app, so 2 would
+ * keep the brief silent forever.
+ */
+export const MIN_ACTIVE_APPS = 1
 
 /** Days each app must have been used before it counts towards the gate. */
 export const MIN_DAYS_PER_APP = 3
@@ -60,9 +64,7 @@ export function assessReadiness(timelines: AppTimeline[]): Readiness {
       activeDays: activeDayCount,
       activeApps,
       reason:
-        `A brief is the sentence no single app could say, so it needs at least ` +
-        `${MIN_ACTIVE_APPS} apps with ${MIN_DAYS_PER_APP} days of history each. ` +
-        `${activeApps === 0 ? 'None' : `Only ${activeApps}`} ${activeApps === 1 ? 'has' : 'have'} that so far.`,
+        `The brief needs at least ${MIN_DAYS_PER_APP} days of study history first.`,
     }
   }
 

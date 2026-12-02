@@ -42,8 +42,8 @@ export default function AccountSection() {
       ) : (
         <>
           <p className="text-sm text-[var(--text-muted)]">
-            Progress is stored in this browser only. Signing in carries it between devices and
-            unlocks Diet, Train and Ops — the study sections keep working either way.
+            Progress is stored in this browser only. Signing in carries it between devices — the
+            study sections keep working either way.
           </p>
           <p>
             {/* Not prefetched: the auth pages are server-rendered on demand,

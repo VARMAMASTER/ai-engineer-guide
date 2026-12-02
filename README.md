@@ -1,18 +1,12 @@
 # Unyfide
 
-One daily system, not a pile of separate trackers. Unyfide holds four mini-apps — **Learn**, **Diet**,
-**Train** and **Ops** — under a single shell with one streak, one settings surface, and (eventually) one AI
-that reads across all four and says the thing none of them would say alone: whether you're actually on
-track. The name is a deliberate stylisation of "unified," because that is what this became — a 180-day AI
-engineering interview program that grew a diet tracker, a training log, and a catch-all for the admin that
-belongs to none of them.
+A learning app for one goal: getting an AI/ML engineering role at a company with a real interview loop.
+Unyfide is a 180-day interview program, not a course — a **schedule with checkboxes** that decides what you
+do today, counts what you have actually finished, and tells you when you are behind.
 
-**Learn** is the original mini-app, and the only one with real content today: it is not a course and it does
-not teach, it is a **schedule with checkboxes** that decides what you do today, counts what you have actually
-finished, and tells you when you are behind. **Diet**, **Train** and **Ops** exist as routes and are visibly
-part of the shell, but they are placeholders — scoped, not built. Each mini-app is independent: Diet does not
-import Train, and any one of them could be deleted without touching the rest. The only thing meant to cross
-the boundary between them is the AI, not yet built either.
+It was briefly a wider "life system" with Diet, Train and Ops mini-apps. Those were removed on 2026-12-02 to
+keep the app education-only. What remains is **Today** (the daily plan, plus a short AI brief about your
+study progress when signed in), **Learn** (every study section below) and **Settings**.
 
 ## Who Learn is for
 
@@ -73,10 +67,10 @@ Applying starts in month 3. Month 6 is the big-tech loop window.
 Month 1 is authored day by day. Weeks 5–26 carry week-level targets, and each month is deepened to daily
 detail when it arrives — a deliberate decision, not a gap.
 
-## Your progress never leaves your browser
+## Where your progress lives
 
-There is no account, no server, and no database. Everything you check off is written to `localStorage` under
-the key `aeg.progress.v1`, on the device you checked it on.
+No account is needed. Everything you check off is written to `localStorage` under the key `aeg.progress.v1`,
+on the device you checked it on. Signing in (optional, Supabase) syncs that same progress across devices.
 
 ```ts
 {
@@ -90,15 +84,12 @@ the key `aeg.progress.v1`, on the device you checked it on.
 
 Consequences worth knowing before you start:
 
-- **Nothing syncs.** A different browser, a different machine, or a private window is a different, empty copy of Learn.
+- **Signed out, nothing syncs.** A different browser, a different machine, or a private window is a different, empty copy of Learn.
 - **Clearing site data erases it.** Use **Settings → Export progress** for a dated JSON file, and **Import**
   to restore it or to carry it to another machine. Import validates and migrates the file, and a bad file is
   rejected with a message rather than half-applied.
 - **If a browser blocks storage**, the app keeps working in memory for the session and shows a banner saying
   so, so you know to export before closing the tab.
-
-The only network calls the app ever makes are the two feed routes on the Reading page, and those talk to
-arXiv and the Hacker News search API — never to us, because there is no us.
 
 ## Running it locally
 
@@ -222,15 +213,16 @@ white.
 ## Stack
 
 Next.js (App Router) and React Server Components, TypeScript, Tailwind CSS v4, zustand with `persist`, zod,
-Vitest, Playwright, pnpm. Deployed on Vercel; the only server code is the two feed route handlers.
+Vitest, Playwright, pnpm. Supabase for optional accounts and progress sync. The Today brief uses Vercel AI
+Gateway (OIDC auth, no provider key). Deployed on Vercel from a push to `main`.
 
 ## Design spec
 
 The full specification for Learn — architecture, every page, the whole curriculum, the progress model, the
 testing plan, and the visual direction — is at
 [`docs/superpowers/specs/2026-09-06-ai-engineer-guide-design.md`](docs/superpowers/specs/2026-09-06-ai-engineer-guide-design.md).
-The shape of the wider app — Today, Diet, Train, Ops, and the AI that is meant to cross between them — is at
-[`docs/superpowers/specs/2026-09-14-unified-app-design.md`](docs/superpowers/specs/2026-09-14-unified-app-design.md).
+[`docs/superpowers/specs/2026-09-14-unified-app-design.md`](docs/superpowers/specs/2026-09-14-unified-app-design.md)
+describes the wider Diet/Train/Ops app that was later removed; only its accounts and agent sections still apply.
 These are the binding documents; when this README and a spec disagree, the spec wins.
 
 ## Licence

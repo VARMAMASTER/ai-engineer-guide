@@ -1,7 +1,7 @@
 {
   "name": "unyfide",
   "version": "0.1.0",
-  "description": "Unyfide — one system for Learn, Diet, Train and Ops, tied together by a single AI that reads across all four.",
+  "description": "Unyfide — a 180-day AI engineering interview program: a daily study schedule with checkboxes.",
   "private": true,
   "scripts": {
     "dev": "next dev",

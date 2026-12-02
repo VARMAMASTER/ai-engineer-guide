@@ -8,30 +8,19 @@
  *
  * THE RULE, and why it is shaped this way.
  *
- * The fifteen learning routes stay public and login-free. That half of the app
+ * The learning routes stay public and login-free. That half of the app
  * is meant to be shareable, it works offline, and it worked for six months with
  * no backend at all; putting it behind a session would be a regression, not a
  * feature. So the default is PUBLIC and the protected set is enumerated.
  *
- * The three mini-app LANDING pages — `/diet`, `/train`, `/ops` — are public
- * too, and this is deliberate. The bottom tab bar is a permanent promise about
- * the shape of the system (see `components/AppPlaceholder.tsx`), and a tab that
- * bounces to a login form keeps that promise no better than a tab that 404s.
- * Signed out, they render their own gate: the app's name, what it is for, and
- * a way in. They hold no data, so there is nothing there to leak.
- *
- * Everything INSIDE a mini-app is protected — `/diet/log`, `/train/session`,
- * `/ops/todos` — along with `/account` and the account API. That is where the
- * data lives, and a redirect there is impossible for a feature author to
- * forget, which a `requireUser()` call at the top of a page is not.
+ * What IS protected is `/account` and the account API — that is where a
+ * person's data lives, and a redirect there is impossible for a feature author
+ * to forget, which a `requireUser()` call at the top of a page is not.
  */
 
 export const SIGN_IN_PATH = '/sign-in'
 export const SIGN_UP_PATH = '/sign-up'
 export const ACCOUNT_PATH = '/account'
-
-/** The mini-apps whose landing page is public but whose interior is not. */
-export const APP_ROOTS = ['/diet', '/train', '/ops'] as const
 
 /** Protected wherever they appear, landing page included. */
 const ALWAYS_PROTECTED = [ACCOUNT_PATH, '/api/account'] as const
@@ -54,11 +43,6 @@ export function isProtectedPath(pathname: string): boolean {
 
   for (const prefix of ALWAYS_PROTECTED) {
     if (isUnder(path, prefix)) return true
-  }
-
-  // Inside a mini-app, but not its landing page.
-  for (const root of APP_ROOTS) {
-    if (path !== root && isUnder(path, root)) return true
   }
 
   return false

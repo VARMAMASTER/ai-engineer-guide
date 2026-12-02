@@ -20,7 +20,7 @@ export default function manifest(): MetadataRoute.Manifest {
     name: 'Unyfide',
     short_name: 'Unyfide',
     description:
-      'One system for Learn, Diet, Train and Ops — a 180-day AI engineering practice program plus daily diet and training tracking, tied together by a single AI across all four.',
+      'A 180-day AI engineering interview program — a daily study schedule with checkboxes for DSA, system design, AI/ML, projects and reading.',
     // `/` only redirects to `/today`; pointing start_url at the redirect is a
     // classic silent installability failure, so it names the real page.
     start_url: '/today',

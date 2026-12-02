@@ -4,7 +4,6 @@ import { join } from 'node:path'
 import { createContext, runInNewContext } from 'node:vm'
 import {
   ACCOUNT_PATH,
-  APP_ROOTS,
   SIGN_IN_PATH,
   isProtectedPath,
   isSignedOutOnlyPath,
@@ -54,12 +53,9 @@ describe('the private half is gated', () => {
     expect(isProtectedPath('/api/account/export')).toBe(true)
   })
 
-  it('protects everything inside a mini-app but not its landing page', () => {
-    for (const root of APP_ROOTS) {
-      expect(isProtectedPath(root), `${root} is the public gate`).toBe(false)
-      expect(isProtectedPath(`${root}/`), 'a trailing slash is the same page').toBe(false)
-      expect(isProtectedPath(`${root}/log`)).toBe(true)
-      expect(isProtectedPath(`${root}/log/2026-09-14`)).toBe(true)
+  it('leaves the removed mini-app paths public, so old links reach a 404 not a sign-in wall', () => {
+    for (const path of ['/diet', '/diet/log', '/train/session', '/ops/today']) {
+      expect(isProtectedPath(path), path).toBe(false)
     }
   })
 
@@ -156,9 +152,6 @@ describe('the service worker agrees about what is private', () => {
       '/account',
       '/account/',
       '/api/account/export',
-      '/diet/log',
-      '/train/session/1',
-      '/ops/todos',
     ]) {
       expect(isProtectedPath(path), path).toBe(true)
       expect(isPrivatePath(path), `sw.js must refuse to cache ${path}`).toBe(true)

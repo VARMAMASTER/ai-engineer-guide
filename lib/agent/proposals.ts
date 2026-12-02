@@ -18,9 +18,6 @@
  */
 import type { Observation, Proposal } from './types'
 
-/** The cut suggested when the trend has genuinely stopped moving (spec 5.4). */
-export const STALL_KCAL_CUT = 200
-
 type Draft = Omit<Proposal, 'id' | 'state'>
 
 /**
@@ -31,44 +28,11 @@ type Draft = Omit<Proposal, 'id' | 'state'>
  * as a suggestion to schedule the study you already agreed to do.
  */
 const DRAFTS: Record<string, (o: Observation) => Draft> = {
-  'diet-weight-flat': (o) => ({
-    title: `Consider taking ${STALL_KCAL_CUT} kcal off your daily target`,
-    body:
-      `The trend line, not the scale, has been flat for long enough that the current target and ` +
-      `your actual expenditure have probably met. ${STALL_KCAL_CUT} kcal is the usual next step. ` +
-      `Change it yourself in Diet → Setup if you agree; nothing here will change it for you.`,
-    apps: o.apps,
-    severity: o.severity,
-  }),
-  'diet-quiet-days': (o) => ({
-    title: 'Log the days you would rather not log',
-    body:
-      'An unlogged day is invisible rather than zero, so the gaps drag every average and every ' +
-      'forecast towards a number that was never true. A rough estimate beats nothing.',
-    apps: o.apps,
-    severity: o.severity,
-  }),
   'learn-missed-days': (o) => ({
-    title: 'Give the study block a time, in Ops',
+    title: 'Give the study block a fixed time of day',
     body:
       'The plan itself does not move — that is the point of it. What can move is when in the day ' +
-      'it happens. A task with a due time is the cheapest thing that has ever fixed this.',
-    apps: [...o.apps, 'ops'],
-    severity: o.severity,
-  }),
-  'train-off-track-run': (o) => ({
-    title: 'Put the next session in the calendar rather than in your intentions',
-    body:
-      'Train knows which day is next and will wait indefinitely. A dated task in Ops is what turns ' +
-      'it into a thing that happens this week.',
-    apps: [...o.apps, 'ops'],
-    severity: o.severity,
-  }),
-  'ops-overdue-run': (o) => ({
-    title: 'Take one overdue task and either do it or delete it',
-    body:
-      'A task that has been overdue for days is not a task, it is a decision you have not made. ' +
-      'Deleting it is a legitimate outcome and costs nothing.',
+      'it happens. A study block with a set start time is the cheapest thing that has ever fixed this.',
     apps: o.apps,
     severity: o.severity,
   }),
