@@ -181,13 +181,19 @@ export async function navigateInApp(page: Page, testInfo: TestInfo, href: string
   const workspace = workspaceFor(href)
   if (!workspace) throw new Error(`${href} is in no workspace`)
   const mobile = isMobile(testInfo)
-  const switcher = page.getByTestId(mobile ? 'bottom-nav' : 'workspace-switcher')
   const tabs = page.getByTestId(mobile ? 'section-tabs' : 'side-nav-tabs')
 
-  const link = switcher.locator(`a[data-workspace="${workspace.id}"]`)
-  if ((await link.getAttribute('data-active')) !== 'true') {
-    await link.click()
-    await expect(link).toHaveAttribute('data-active', 'true')
+  if (mobile) {
+    const link = page.getByTestId('bottom-nav').locator(`a[data-workspace="${workspace.id}"]`)
+    if ((await link.getAttribute('data-active')) !== 'true') {
+      await link.click()
+      await expect(link).toHaveAttribute('data-active', 'true')
+    }
+  } else if ((await page.getByTestId('workspace-name').textContent()) !== workspace.label) {
+    // Desktop: the workspaces live in the rail's dropdown.
+    await page.getByTestId('workspace-menu-button').click()
+    await page.getByTestId('workspace-menu').locator(`a[data-workspace="${workspace.id}"]`).click()
+    await expect(page.getByTestId('workspace-name')).toHaveText(workspace.label)
   }
   await tabs.locator(`a[href="${href}"]`).click()
   await page.waitForURL(`**${href}`)

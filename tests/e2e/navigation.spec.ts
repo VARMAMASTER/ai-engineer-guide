@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { type Locator, type Page, expect, test } from '@playwright/test'
 import { seedDayOne } from './helpers'
 import { SETTINGS_ITEM, WORKSPACES } from '../../lib/nav'
 
@@ -13,6 +13,18 @@ const PLAN = WORKSPACES.find((w) => w.id === 'plan')!
 const PREP = WORKSPACES.find((w) => w.id === 'prep')!
 
 const isMobile = (name: string) => name === 'mobile'
+
+/**
+ * The workspace links. On a phone they are the bottom bar, always on screen;
+ * on a desktop they live in the rail's dropdown, which is opened first.
+ */
+async function switcherLinks(page: Page, mobile: boolean): Promise<Locator> {
+  if (mobile) return page.getByTestId('bottom-nav')
+  const menu = page.getByTestId('workspace-menu')
+  if ((await menu.count()) === 0) await page.getByTestId('workspace-menu-button').click()
+  await expect(menu).toBeVisible()
+  return menu
+}
 
 test.describe('workspace navigation', () => {
   test.beforeEach(async ({ page }) => {
@@ -29,12 +41,9 @@ test.describe('workspace navigation', () => {
   })
 
   test('the switcher is identical on every page, at both widths', async ({ page }, testInfo) => {
-    const switcher = isMobile(testInfo.project.name)
-      ? page.getByTestId('bottom-nav')
-      : page.getByTestId('workspace-switcher')
-
     for (const route of ['/today', '/dsa', '/courses', '/settings']) {
       await page.goto(route)
+      const switcher = await switcherLinks(page, isMobile(testInfo.project.name))
       const ids = await switcher
         .locator('a[data-workspace]')
         .evaluateAll((els) => els.map((el) => el.getAttribute('data-workspace')))
@@ -53,9 +62,8 @@ test.describe('workspace navigation', () => {
       for (const { href, label } of w.tabs) {
         await expect(tabs.getByRole('link', { name: label })).toHaveAttribute('href', href)
       }
-      await expect(
-        page.getByTestId('workspace-switcher').locator(`a[data-workspace="${w.id}"]`),
-      ).toHaveAttribute('data-active', 'true')
+      const menu = await switcherLinks(page, false)
+      await expect(menu.locator(`a[data-workspace="${w.id}"]`)).toHaveAttribute('data-active', 'true')
     }
   })
 
@@ -124,7 +132,7 @@ test.describe('workspace navigation', () => {
       await expect(tabs.locator(`a[href="${tab}"]`)).toHaveAttribute('aria-current', 'page')
       await expect(tabs.locator('a[aria-current="page"]')).toHaveCount(1)
 
-      const switcher = page.getByTestId(mobile ? 'bottom-nav' : 'workspace-switcher')
+      const switcher = await switcherLinks(page, mobile)
       await expect(switcher.locator(`a[data-workspace="${workspace}"]`)).toHaveAttribute(
         'data-active',
         'true',
@@ -134,16 +142,43 @@ test.describe('workspace navigation', () => {
   })
 
   test('a workspace remembers the tab you left it on', async ({ page }, testInfo) => {
-    const switcher = page.getByTestId(
-      isMobile(testInfo.project.name) ? 'bottom-nav' : 'workspace-switcher',
-    )
+    const mobile = isMobile(testInfo.project.name)
 
     await page.goto('/system-design')
-    await switcher.locator(`a[data-workspace="${PLAN.id}"]`).click()
+    await (await switcherLinks(page, mobile)).locator(`a[data-workspace="${PLAN.id}"]`).click()
     await page.waitForURL(`**${PLAN.tabs[0].href}`)
 
-    await switcher.locator(`a[data-workspace="${PREP.id}"]`).click()
+    await (await switcherLinks(page, mobile)).locator(`a[data-workspace="${PREP.id}"]`).click()
     await page.waitForURL('**/system-design')
+  })
+
+  test('the desktop dropdown opens only on a click and closes on Escape and on a pick', async ({
+    page,
+  }, testInfo) => {
+    test.skip(isMobile(testInfo.project.name), 'desktop dropdown')
+    await page.goto('/dsa')
+
+    const button = page.getByTestId('workspace-menu-button')
+    const menu = page.getByTestId('workspace-menu')
+    await expect(menu).toHaveCount(0)
+    await expect(button).toHaveAttribute('aria-expanded', 'false')
+
+    await button.click()
+    await expect(menu).toBeVisible()
+    await expect(button).toHaveAttribute('aria-expanded', 'true')
+    await page.keyboard.press('Escape')
+    await expect(menu).toHaveCount(0)
+    await expect(button).toBeFocused()
+
+    await button.click()
+    await page.locator('main').click({ position: { x: 5, y: 5 } })
+    await expect(menu).toHaveCount(0)
+
+    await button.click()
+    await menu.locator('a[data-workspace="ai"]').click()
+    await page.waitForURL('**/courses')
+    await expect(menu).toHaveCount(0)
+    await expect(page.getByTestId('workspace-name')).toHaveText('AI Engineering')
   })
 
   test('Settings hangs off the top bar and belongs to no workspace', async ({ page }) => {

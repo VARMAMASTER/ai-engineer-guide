@@ -10,6 +10,7 @@ import { todayIso } from '@/lib/date'
 import NavIcon from './NavIcon'
 import { useBareChrome } from './useBareChrome'
 import { useLastTabs } from './useLastTabs'
+import WorkspaceMenu from './WorkspaceMenu'
 
 const TOTAL_WEEKS = 26
 
@@ -39,19 +40,15 @@ function Tick({ active }: { active: boolean }) {
 }
 
 /**
- * The desktop rail, as two fixed columns.
+ * The desktop rail: one column. At the top, a dropdown naming the workspace
+ * you are in (`WorkspaceMenu`); under it, that workspace's tabs; at the foot,
+ * the week readout. The rail never changes shape as you move around — only
+ * the tab list follows the workspace.
  *
- * Left: every workspace, always, in the same order — the switcher. Right: the
- * tabs of the workspace you are in, under its name. The rail never changes
- * shape as you move around; the only thing that changes is which workspace's
- * tabs fill the right column, which is the whole point of a workspace.
+ * On a page that belongs to no workspace (Settings, the kit, a 404) the rail
+ * shows Plan, with no tab marked — the frame stays put.
  *
- * On a page that belongs to no workspace (Settings, the kit, a 404) the right
- * column shows Plan, with no tab marked — the frame stays put.
- *
- * Exactly one `aria-current="page"` lives in here, on the active tab. The
- * workspace buttons mark themselves with `data-active` and the accent, not
- * `aria-current`: a workspace is not a page.
+ * Exactly one `aria-current="page"` lives in here, on the active tab.
  */
 export default function SideNav() {
   // The auth pages render their own minimal header; see useBareChrome.
@@ -74,54 +71,9 @@ export default function SideNav() {
       aria-label="Workspaces"
       className="panel panel-flush sticky top-0 hidden h-dvh w-[var(--rail-w)] shrink-0 rounded-none border-y-0 border-l-0 md:flex"
     >
-      <ul
-        data-testid="workspace-switcher"
-        className="flex w-[var(--switcher-w)] shrink-0 flex-col items-center gap-1.5 border-r border-[var(--panel-border)] px-2 pt-5"
-      >
-        <li className="mb-3">
-          <Link
-            href="/today"
-            aria-label="Unyfide home"
-            className="readout flex h-11 w-11 items-center justify-center rounded-[var(--radius-sm)] bg-[var(--accent)] text-[0.95rem] font-semibold text-[var(--bg)]"
-          >
-            U
-          </Link>
-        </li>
-        {WORKSPACES.map((w) => {
-          const on = current?.id === w.id
-          return (
-            <li key={w.id} className="w-full">
-              <Link
-                href={landing(w)}
-                title={w.label}
-                data-workspace={w.id}
-                data-active={on ? 'true' : 'false'}
-                className={[
-                  'relative flex w-full flex-col items-center gap-1 rounded-[var(--radius-sm)] py-2 transition-colors',
-                  on
-                    ? 'nav-pill'
-                    : 'text-[var(--text-muted)] hover:bg-[var(--track)] hover:text-[var(--text)]',
-                ].join(' ')}
-              >
-                <Tick active={on} />
-                <NavIcon name={w.id} className="h-5 w-5 shrink-0" />
-                <span className="readout text-[0.625rem] leading-none">{w.short}</span>
-              </Link>
-            </li>
-          )
-        })}
-      </ul>
-
       <div className="flex min-w-0 flex-1 flex-col">
-        <div className="px-4 pt-6 pb-4">
-          <p className="eyebrow">Workspace</p>
-          <p
-            data-testid="workspace-name"
-            className="mt-1 font-[family-name:var(--font-display)] text-[1.0625rem] leading-tight font-semibold tracking-tight"
-          >
-            {shown.label}
-          </p>
-          <p className="mt-1 text-xs leading-snug text-[var(--text-faint)]">{shown.blurb}</p>
+        <div className="px-3 pt-5 pb-4">
+          <WorkspaceMenu shown={shown} current={current} landing={landing} pathname={pathname} />
         </div>
 
         <ul data-testid="side-nav-tabs" className="flex flex-1 flex-col gap-0.5 overflow-y-auto px-2 pb-4">
