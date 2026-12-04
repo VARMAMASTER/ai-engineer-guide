@@ -4,21 +4,34 @@
  * `currentColor` throughout, so the active accent flows through without a
  * second token.
  *
- * Keys are route paths for sections, and the app id for the apps — the
- * Learn tab points at `/roadmap` but must not wear the Roadmap glyph.
+ * Keys are route paths for tabs, and the workspace id for workspaces.
  */
 const PATHS: Record<string, React.ReactNode> = {
-  // Learn — a mortarboard: the app the whole study guide lives in.
-  learn: (
+  // Plan workspace — a compass: where you are and which way is next.
+  plan: (
     <>
-      <path d="M12 4.2 2.8 8.6 12 13l9.2-4.4z" />
-      <path d="M6.4 10.6v4.6c0 1.5 2.5 2.8 5.6 2.8s5.6-1.3 5.6-2.8v-4.6" />
-      <path d="M21.2 8.8v4.4" />
+      <circle cx="12" cy="12" r="8.6" />
+      <path d="M15.6 8.4l-2.2 5-5 2.2 2.2-5z" />
     </>
   ),
-  // Today — a day cell inside the calendar month. Keyed by app id, not by
-  // route: Today is an app now, and `/today` is no longer a section anywhere.
-  today: (
+  // Interview Prep workspace — a target: the offer you are aiming at.
+  prep: (
+    <>
+      <circle cx="12" cy="12" r="8.6" />
+      <circle cx="12" cy="12" r="4.8" />
+      <circle cx="12" cy="12" r="1.2" />
+    </>
+  ),
+  // AI Engineering workspace — a chip with its pins.
+  ai: (
+    <>
+      <rect x="6.5" y="6.5" width="11" height="11" rx="2" />
+      <path d="M10 10h4v4h-4z" />
+      <path d="M9.5 3v3.5M14.5 3v3.5M9.5 17.5V21M14.5 17.5V21M3 9.5h3.5M3 14.5h3.5M17.5 9.5H21M17.5 14.5H21" />
+    </>
+  ),
+  // Today — a day cell inside the calendar month.
+  '/today': (
     <>
       <rect x="3" y="5" width="18" height="16" rx="2.5" />
       <path d="M3 10h18M8 3v4M16 3v4" />

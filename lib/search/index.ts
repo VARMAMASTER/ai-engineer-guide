@@ -338,9 +338,11 @@ function readNavItems(): MinimalNavItem[] {
     const found = asNavItem(value)
     if (found) out.push(found)
     if (depth >= 2 || typeof value !== 'object' || value === null) return
-    const { sections } = value as Record<string, unknown>
-    if (!Array.isArray(sections)) return
-    for (const section of sections as unknown[]) takeItem(section, depth + 1)
+    // `tabs` is the workspace shape; `sections` the app shape it replaced.
+    const { tabs, sections } = value as Record<string, unknown>
+    const children = Array.isArray(tabs) ? tabs : Array.isArray(sections) ? sections : null
+    if (!children) return
+    for (const child of children as unknown[]) takeItem(child, depth + 1)
   }
 
   for (const exported of Object.values(nav as Record<string, unknown>)) {

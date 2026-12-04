@@ -1,5 +1,5 @@
 import { expect, type Locator, type Page, type TestInfo } from '@playwright/test'
-import { LEARN_SECTIONS, NAV_APPS, SETTINGS_ITEM } from '../../lib/nav'
+import { ALL_TABS, SETTINGS_ITEM, workspaceFor } from '../../lib/nav'
 
 /** The raw key the zustand persist middleware writes under. */
 export const STORAGE_KEY = 'aeg.progress.v1'
@@ -165,43 +165,31 @@ export function isMobile(testInfo: TestInfo): boolean {
  * client-side transition, and a `goto` would hide a store that only agrees
  * because it re-read storage.
  */
-/**
- * The hrefs that live one level down, inside an app.
- *
- * Derived from the nav model rather than hand-copied — the list this replaced
- * was a literal that had drifted to a third of the sections it claimed to
- * cover. The More sheet these used to hide behind is gone; they are reached
- * through the section strip (mobile) or the expanded rail group (desktop).
- */
-export const SECTION_HREFS = LEARN_SECTIONS.map((s) => s.href)
-
-/** The app each section belongs to, and where its tab lands. */
-const LEARN_APP = NAV_APPS.find((a) => a.sections.length > 0)!
-export const APP_HREFS = NAV_APPS.map((a) => a.href)
+/** Every tab in every workspace, derived from the nav model. */
+export const SECTION_HREFS = ALL_TABS.map((t) => t.href)
 
 export async function navigateInApp(page: Page, testInfo: TestInfo, href: string): Promise<void> {
-  // Settings belongs to no app; it hangs off the top bar at every width.
+  // Settings belongs to no workspace; it hangs off the top bar at every width.
   if (href === SETTINGS_ITEM.href) {
     await page.getByTestId('settings-link').click()
     await page.waitForURL(`**${href}`)
     return
   }
 
-  const nav = page.getByTestId(isMobile(testInfo) ? 'bottom-nav' : 'side-nav')
+  // Two levels, two taps: switch to the workspace that owns the tab, then
+  // pick the tab from that workspace's list.
+  const workspace = workspaceFor(href)
+  if (!workspace) throw new Error(`${href} is in no workspace`)
+  const mobile = isMobile(testInfo)
+  const switcher = page.getByTestId(mobile ? 'bottom-nav' : 'workspace-switcher')
+  const tabs = page.getByTestId(mobile ? 'section-tabs' : 'side-nav-tabs')
 
-  if (SECTION_HREFS.includes(href)) {
-    // Two levels, two taps: open the app that owns the section, then pick it.
-    // The section list is only rendered while you are inside that app.
-    const sections = page.getByTestId(isMobile(testInfo) ? 'section-tabs' : 'side-nav-sections')
-    if ((await sections.count()) === 0) {
-      await nav.locator(`a[href="${LEARN_APP.href}"]`).click()
-      await expect(sections).toBeVisible()
-    }
-    await sections.locator(`a[href="${href}"]`).click()
-  } else {
-    await nav.locator(`a[href="${href}"]`).click()
+  const link = switcher.locator(`a[data-workspace="${workspace.id}"]`)
+  if ((await link.getAttribute('data-active')) !== 'true') {
+    await link.click()
+    await expect(link).toHaveAttribute('data-active', 'true')
   }
-
+  await tabs.locator(`a[href="${href}"]`).click()
   await page.waitForURL(`**${href}`)
 }
 

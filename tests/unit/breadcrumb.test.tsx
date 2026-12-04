@@ -19,15 +19,14 @@ afterEach(() => {
  */
 
 describe('Breadcrumb', () => {
-  it('renders both ancestors of a deep page, outermost first', () => {
+  it('renders the tab a deep page sits under — the workspace is not a crumb', () => {
     path = '/dsa/arrays-hashing'
     render(<Breadcrumb />)
 
     const nav = screen.getByRole('navigation', { name: 'Breadcrumb' })
     const links = within(nav).getAllByRole('link')
-    expect(links.map((l) => l.textContent)).toEqual(['Learn', 'DSA'])
-    expect(links[0].getAttribute('href')).toBe('/roadmap')
-    expect(links[1].getAttribute('href')).toBe('/dsa')
+    expect(links.map((l) => l.textContent)).toEqual(['DSA'])
+    expect(links[0].getAttribute('href')).toBe('/dsa')
   })
 
   it('renders nothing on a section root — the strip already shows it', () => {
@@ -52,11 +51,11 @@ describe('Breadcrumb', () => {
     expect(screen.queryAllByRole('navigation', { name: 'Breadcrumb' })).toHaveLength(0)
   })
 
-  it('renders the single-ancestor trail for a page directly under an app with no sections', () => {
+  it('renders the tab for a sub-page of it', () => {
     path = '/revise/sheets'
     render(<Breadcrumb />)
     const nav = screen.getByRole('navigation', { name: 'Breadcrumb' })
-    expect(within(nav).getAllByRole('link').map((l) => l.textContent)).toEqual(['Learn', 'Revise'])
+    expect(within(nav).getAllByRole('link').map((l) => l.textContent)).toEqual(['Revise'])
   })
 
   it('never labels a crumb as the current page — every crumb is an ancestor, none is the leaf', () => {

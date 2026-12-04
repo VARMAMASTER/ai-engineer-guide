@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
-import { LEARN_SECTIONS } from '../../lib/nav'
+import { ALL_TABS } from '../../lib/nav'
 import { seedDayOne } from './helpers'
 
 /**
@@ -15,7 +15,7 @@ import { seedDayOne } from './helpers'
 test.describe('the learning half stays login-free', () => {
   test('every study section still renders signed out', async ({ page }) => {
     await seedDayOne(page)
-    for (const section of LEARN_SECTIONS) {
+    for (const section of ALL_TABS) {
       const response = await page.goto(section.href)
       expect(response?.status(), `${section.href} should answer 200`).toBe(200)
       expect(page.url(), `${section.href} must not bounce to sign-in`).not.toContain('/sign-in')

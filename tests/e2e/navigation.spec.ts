@@ -1,109 +1,91 @@
 import { expect, test } from '@playwright/test'
 import { seedDayOne } from './helpers'
-import { LEARN_SECTIONS, NAV_APPS, SETTINGS_ITEM } from '../../lib/nav'
+import { SETTINGS_ITEM, WORKSPACES } from '../../lib/nav'
 
 /**
- * The nav has two levels: five apps that never move, and the sections of
- * whichever app you are in.
+ * The nav is workspaces, each holding its own tabs. The switcher (desktop
+ * rail's left column, phone's bottom bar) never changes shape; only the tab
+ * list beside / above it follows the workspace you are in.
  *
- * Every count below is derived from the nav model, never written out. The
- * literals that used to live here went stale three times as sections were
- * added — deriving is the fix that holds, and it is worth more now that the
- * model has a shape rather than a length.
+ * Every count is derived from the nav model, never written out.
  */
-const LEARN = NAV_APPS.find((a) => a.sections.length > 0)!
-const APPS_WITHOUT_SECTIONS = NAV_APPS.filter((a) => a.sections.length === 0)
+const PLAN = WORKSPACES.find((w) => w.id === 'plan')!
+const PREP = WORKSPACES.find((w) => w.id === 'prep')!
 
-test.describe('navigation shell', () => {
+const isMobile = (name: string) => name === 'mobile'
+
+test.describe('workspace navigation', () => {
   test.beforeEach(async ({ page }) => {
     await seedDayOne(page)
   })
 
   test('desktop shows the rail and hides the tab bar', async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== 'desktop', 'desktop layout')
+    test.skip(isMobile(testInfo.project.name), 'desktop layout')
     await page.goto('/today')
 
-    const rail = page.getByTestId('side-nav')
-    await expect(rail).toBeVisible()
+    await expect(page.getByTestId('side-nav')).toBeVisible()
     await expect(page.getByTestId('bottom-nav')).toBeHidden()
-
-    // Outside Learn, the rail is exactly the five apps.
-    await expect(rail.locator('a')).toHaveCount(NAV_APPS.length)
-    for (const app of NAV_APPS) {
-      await expect(rail.locator(`a[href="${app.href}"]`)).toBeVisible()
-    }
-    await expect(page.getByTestId('side-nav-sections')).toHaveCount(0)
+    await expect(page.getByTestId('section-tabs-bar')).toBeHidden()
   })
 
-  test('the desktop rail opens the current app and lists every section in it', async ({
-    page,
-  }, testInfo) => {
-    test.skip(testInfo.project.name !== 'desktop', 'desktop layout')
-    await page.goto('/dsa')
+  test('the switcher is identical on every page, at both widths', async ({ page }, testInfo) => {
+    const switcher = isMobile(testInfo.project.name)
+      ? page.getByTestId('bottom-nav')
+      : page.getByTestId('workspace-switcher')
 
-    const sections = page.getByTestId('side-nav-sections')
-    await expect(sections).toBeVisible()
-    await expect(sections.locator('a')).toHaveCount(LEARN.sections.length)
-    for (const { href, label } of LEARN.sections) {
-      await expect(sections.getByRole('link', { name: label })).toHaveAttribute('href', href)
+    for (const route of ['/today', '/dsa', '/courses', '/settings']) {
+      await page.goto(route)
+      const ids = await switcher
+        .locator('a[data-workspace]')
+        .evaluateAll((els) => els.map((el) => el.getAttribute('data-workspace')))
+      expect(ids, route).toEqual(WORKSPACES.map((w) => w.id))
     }
-
-    // The open app is a heading, not a link — which is what keeps /roadmap from
-    // appearing twice in one nav and taking aria-current with it.
-    const rail = page.getByTestId('side-nav')
-    await expect(rail.locator('a')).toHaveCount(
-      APPS_WITHOUT_SECTIONS.length + LEARN.sections.length,
-    )
   })
 
-  test('mobile shows the tab bar and hides the rail', async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== 'mobile', 'mobile layout')
-    await page.goto('/today')
+  test('the desktop rail lists exactly the current workspace tabs', async ({ page }, testInfo) => {
+    test.skip(isMobile(testInfo.project.name), 'desktop layout')
 
-    const bar = page.getByTestId('bottom-nav')
-    await expect(bar).toBeVisible()
-    await expect(page.getByTestId('side-nav')).toBeHidden()
-
-    // Five apps, permanently. No More button, no overflow.
-    await expect(bar.locator('a')).toHaveCount(NAV_APPS.length)
-    for (const app of NAV_APPS) {
-      await expect(bar.locator(`a[href="${app.href}"]`)).toBeVisible()
+    for (const w of WORKSPACES) {
+      await page.goto(w.tabs[0].href)
+      await expect(page.getByTestId('workspace-name')).toHaveText(w.label)
+      const tabs = page.getByTestId('side-nav-tabs')
+      await expect(tabs.locator('a')).toHaveCount(w.tabs.length)
+      for (const { href, label } of w.tabs) {
+        await expect(tabs.getByRole('link', { name: label })).toHaveAttribute('href', href)
+      }
+      await expect(
+        page.getByTestId('workspace-switcher').locator(`a[data-workspace="${w.id}"]`),
+      ).toHaveAttribute('data-active', 'true')
     }
-    await expect(page.getByTestId('more-tab')).toHaveCount(0)
-    await expect(page.getByTestId('more-sheet')).toHaveCount(0)
   })
 
-  test('the section strip reaches every section of the app it belongs to', async ({
-    page,
-  }, testInfo) => {
-    test.skip(testInfo.project.name !== 'mobile', 'the strip is the phone expression of level two')
+  test('the phone strip lists exactly the current workspace tabs', async ({ page }, testInfo) => {
+    test.skip(!isMobile(testInfo.project.name), 'the strip is the phone tab list')
 
-    await page.goto(LEARN.href)
+    for (const w of WORKSPACES) {
+      await page.goto(w.tabs[0].href)
+      const strip = page.getByTestId('section-tabs')
+      await expect(strip).toBeVisible()
+      await expect(strip).toHaveAttribute('aria-label', `${w.label} tabs`)
+      await expect(strip.locator('a')).toHaveCount(w.tabs.length)
+    }
+  })
+
+  test('every tab in the prep strip is reachable and marks itself', async ({ page }, testInfo) => {
+    test.skip(!isMobile(testInfo.project.name), 'phone strip')
+
+    await page.goto(PREP.tabs[0].href)
     const strip = page.getByTestId('section-tabs')
-    await expect(strip).toBeVisible()
-    await expect(strip.locator('a')).toHaveCount(LEARN.sections.length)
-
-    for (const { href, label } of LEARN.sections) {
+    for (const { href, label } of PREP.tabs) {
       await strip.getByRole('link', { name: label }).click()
       await page.waitForURL(`**${href}`)
-      // The strip survives the navigation and follows it.
       await expect(strip.locator(`a[href="${href}"]`)).toHaveAttribute('aria-current', 'page')
       await expect(strip.locator('a[aria-current="page"]')).toHaveCount(1)
     }
   })
 
-  test('an app with no sections shows no strip at all', async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== 'mobile', 'the strip is a phone affordance')
-
-    for (const app of APPS_WITHOUT_SECTIONS) {
-      await page.goto(app.href)
-      await expect(page.locator('h1')).toBeVisible()
-      await expect(page.getByTestId('section-tabs')).toHaveCount(0)
-    }
-  })
-
-  test('the section strip scrolls sideways without the page moving', async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== 'mobile', 'the strip only scrolls where it overflows')
+  test('the tab strip scrolls sideways without the page moving', async ({ page }, testInfo) => {
+    test.skip(!isMobile(testInfo.project.name), 'the strip only scrolls where it overflows')
     await page.goto('/dsa')
 
     const scroller = page.getByTestId('section-tabs').locator('div').first()
@@ -115,10 +97,8 @@ test.describe('navigation shell', () => {
       documentClientWidth: document.documentElement.clientWidth,
     }))
 
-    // Fourteen sections cannot fit 390px, so the strip must genuinely overflow.
     expect(before.overflowX).toBe('auto')
     expect(before.scrollWidth).toBeGreaterThan(before.clientWidth)
-    // ...and the page must not have grown to accommodate them.
     expect(before.documentScrollWidth).toBeLessThanOrEqual(before.documentClientWidth + 1)
 
     const scrolled = await scroller.evaluate((el) => {
@@ -129,51 +109,44 @@ test.describe('navigation shell', () => {
     expect(scrolled.pageLeft).toBe(0)
   })
 
-  test('the active app carries aria-current on the visible nav', async ({ page }, testInfo) => {
-    const mobile = testInfo.project.name === 'mobile'
-    const nav = page.getByTestId(mobile ? 'bottom-nav' : 'side-nav')
-
-    for (const app of NAV_APPS) {
-      await page.goto(app.href)
-      await expect(nav.locator('a[aria-current="page"]')).toHaveCount(1)
-      if (mobile || app.sections.length === 0) {
-        // Phone: the tab bar marks the app. Desktop: an app with no sections is
-        // itself the leaf, so the rail marks it directly.
-        await expect(nav.locator(`a[href="${app.href}"]`)).toHaveAttribute('aria-current', 'page')
-      }
-    }
-  })
-
-  test('a child route keeps its section marked current, and its app too', async ({
+  test('a child route keeps its tab current and its workspace active', async ({
     page,
   }, testInfo) => {
-    const mobile = testInfo.project.name === 'mobile'
+    const mobile = isMobile(testInfo.project.name)
 
-    for (const [route, section] of [
-      ['/dsa/arrays-hashing', '/dsa'],
-      ['/projects/rag', '/projects'],
-      ['/revise/sheets', '/revise'],
+    for (const [route, tab, workspace] of [
+      ['/dsa/arrays-hashing', '/dsa', 'prep'],
+      ['/projects/rag', '/projects', 'ai'],
+      ['/revise/sheets', '/revise', 'prep'],
     ] as const) {
       await page.goto(route)
-      const sections = page.getByTestId(mobile ? 'section-tabs' : 'side-nav-sections')
-      await expect(sections.locator(`a[href="${section}"]`)).toHaveAttribute(
-        'aria-current',
-        'page',
-      )
-      await expect(sections.locator('a[aria-current="page"]')).toHaveCount(1)
+      const tabs = page.getByTestId(mobile ? 'section-tabs' : 'side-nav-tabs')
+      await expect(tabs.locator(`a[href="${tab}"]`)).toHaveAttribute('aria-current', 'page')
+      await expect(tabs.locator('a[aria-current="page"]')).toHaveCount(1)
 
-      if (mobile) {
-        const bar = page.getByTestId('bottom-nav')
-        await expect(bar.locator(`a[href="${LEARN.href}"]`)).toHaveAttribute(
-          'aria-current',
-          'page',
-        )
-        await expect(bar.locator('a[aria-current="page"]')).toHaveCount(1)
-      }
+      const switcher = page.getByTestId(mobile ? 'bottom-nav' : 'workspace-switcher')
+      await expect(switcher.locator(`a[data-workspace="${workspace}"]`)).toHaveAttribute(
+        'data-active',
+        'true',
+      )
+      await expect(switcher.locator('a[data-active="true"]')).toHaveCount(1)
     }
   })
 
-  test('Settings hangs off the top bar at both widths', async ({ page }) => {
+  test('a workspace remembers the tab you left it on', async ({ page }, testInfo) => {
+    const switcher = page.getByTestId(
+      isMobile(testInfo.project.name) ? 'bottom-nav' : 'workspace-switcher',
+    )
+
+    await page.goto('/system-design')
+    await switcher.locator(`a[data-workspace="${PLAN.id}"]`).click()
+    await page.waitForURL(`**${PLAN.tabs[0].href}`)
+
+    await switcher.locator(`a[data-workspace="${PREP.id}"]`).click()
+    await page.waitForURL('**/system-design')
+  })
+
+  test('Settings hangs off the top bar and belongs to no workspace', async ({ page }) => {
     await page.goto('/today')
     const link = page.getByTestId('settings-link')
     await expect(link).toBeVisible()
@@ -182,29 +155,13 @@ test.describe('navigation shell', () => {
     await link.click()
     await page.waitForURL(`**${SETTINGS_ITEM.href}`)
     await expect(link).toHaveAttribute('aria-current', 'page')
-
-    // It belongs to no app, so nothing in the app nav claims to be current.
     await expect(page.getByTestId('section-tabs')).toHaveCount(0)
   })
 
   test('every nav is labelled for assistive technology', async ({ page }, testInfo) => {
     await page.goto('/dsa')
-    const mobile = testInfo.project.name === 'mobile'
-
-    await expect(page.getByTestId(mobile ? 'bottom-nav' : 'side-nav')).toHaveAttribute(
-      'aria-label',
-      'Apps',
-    )
-    if (mobile) {
-      await expect(page.getByTestId('section-tabs')).toHaveAttribute(
-        'aria-label',
-        `${LEARN.label} sections`,
-      )
-    }
-  })
-
-  test('the nav model reaches every section listed in it', () => {
-    expect(LEARN.sections).toBe(LEARN_SECTIONS)
-    expect(new Set(LEARN_SECTIONS.map((s) => s.href)).size).toBe(LEARN_SECTIONS.length)
+    await expect(
+      page.getByTestId(isMobile(testInfo.project.name) ? 'bottom-nav' : 'side-nav'),
+    ).toHaveAttribute('aria-label', 'Workspaces')
   })
 })

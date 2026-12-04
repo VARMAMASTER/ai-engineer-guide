@@ -125,8 +125,12 @@ test('the section strip is one arrow-key strip, not fourteen tab stops', async (
  * quietly stops early.
  * ----------------------------------------------------------------------- */
 
+// `tabindex="-1"` is excluded from every kind of control, not just generic
+// ones: the tab strip uses a roving tabindex, so all but one of its links are
+// reached with the arrow keys rather than Tab — by design, and tested on its
+// own in the strip test above.
 const FOCUSABLE =
-  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+  'a[href]:not([tabindex="-1"]), button:not([disabled]):not([tabindex="-1"]), input:not([disabled]):not([tabindex="-1"]), select:not([disabled]):not([tabindex="-1"]), textarea:not([disabled]):not([tabindex="-1"]), [tabindex]:not([tabindex="-1"])'
 
 async function visibleControls(page: Page): Promise<string[]> {
   return page.evaluate((selector) => {

@@ -2,21 +2,21 @@
 
 import { useEffect, useRef } from 'react'
 import { usePathname } from 'next/navigation'
-import { appFor, sectionFor } from '@/lib/nav'
+import { tabFor, workspaceFor } from '@/lib/nav'
 import Tabs from './ui/Tabs'
 import { useBareChrome } from './useBareChrome'
 
 /**
- * Level two of the nav: the sections of whichever app you are in, as one
- * horizontal strip under the top bar.
+ * The tabs of whichever workspace you are in, as one horizontal strip under
+ * the top bar.
  *
- * Phone only. Above 768px the rail has the room to show the same sections
- * expanded under their app, and rendering both would give the page two live
+ * Phone only. Above 768px the rail has the room to show the same tabs
+ * beside the workspace switcher, and rendering both would give the page two live
  * copies of the same navigation.
  *
- * Nothing is rendered for an app with no sections (Today) or
- * for a route outside the tab bar (Settings, the kit, the offline page) — an
- * empty strip is a bar of chrome that says nothing.
+ * Nothing is rendered for a route outside every workspace (Settings, the
+ * kit, the offline page) — an empty strip is a bar of chrome that says
+ * nothing.
  *
  * The strip is SOLID, not glass. The top bar above it is already one blurred
  * layer and the tab bar below it is a second; a third would blow the blur
@@ -28,8 +28,8 @@ export default function SectionTabs() {
   const bare = useBareChrome()
   const pathname = usePathname() ?? ''
   const box = useRef<HTMLDivElement>(null)
-  const app = appFor(pathname)
-  const current = app ? (sectionFor(pathname, app) ?? app.sections[0]) : undefined
+  const workspace = workspaceFor(pathname)
+  const current = workspace ? tabFor(pathname, workspace) : undefined
 
   /*
    * Bring the section you are actually on into view.
@@ -53,7 +53,7 @@ export default function SectionTabs() {
     scroller.scrollLeft = Math.max(0, centred)
   }, [current?.href])
 
-  if (!app || !current || app.sections.length === 0) return null
+  if (!workspace || !current) return null
 
   // AFTER every hook. An early return above them would change this
   // component's hook count when you navigate to /sign-in while it is still
@@ -67,12 +67,12 @@ export default function SectionTabs() {
     >
       <Tabs
         data-testid="section-tabs"
-        label={`${app.label} sections`}
+        label={`${workspace.label} tabs`}
         value={current.href}
-        items={app.sections.map((section) => ({
-          id: section.href,
-          href: section.href,
-          label: section.label,
+        items={workspace.tabs.map((tab) => ({
+          id: tab.href,
+          href: tab.href,
+          label: tab.label,
         }))}
       />
     </div>

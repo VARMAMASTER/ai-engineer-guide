@@ -10,7 +10,7 @@ import {
   safeNext,
   signInUrlFor,
 } from '@/lib/auth/routes'
-import { LEARN_SECTIONS, NAV_DESTINATIONS } from '@/lib/nav'
+import { ALL_TABS, NAV_DESTINATIONS } from '@/lib/nav'
 
 /**
  * The public/private split, asserted from both ends.
@@ -23,7 +23,7 @@ import { LEARN_SECTIONS, NAV_DESTINATIONS } from '@/lib/nav'
 
 describe('the learning half stays public', () => {
   it('never asks for a session on any study section', () => {
-    for (const section of LEARN_SECTIONS) {
+    for (const section of ALL_TABS) {
       expect(isProtectedPath(section.href), `${section.href} must stay login-free`).toBe(false)
     }
   })

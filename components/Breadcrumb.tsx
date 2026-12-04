@@ -15,11 +15,10 @@ import { NAV_DESTINATIONS, trailFor } from '@/lib/nav'
  * mini-app after it) gets it for free.
  *
  * RENDER RULE: only on a page one level deeper than the nav model itself
- * knows about. `trailFor` returns `[Learn]` for `/dsa` too (it is a true
- * ancestor list, not a render verdict), but `/dsa` is already shown as the
- * open section in the strip / rail — a trail there would repeat, not add.
- * `NAV_DESTINATIONS` is exactly the set of app and section roots, so "not in
- * it" is "deeper than anything the nav already renders".
+ * knows about. A tab's own page (`/dsa`) is already marked in the strip /
+ * rail — a trail there would repeat, not add. `NAV_DESTINATIONS` is exactly
+ * the set of tab roots, so "not in it" is "deeper than anything the nav
+ * already renders".
  *
  * A client component reading the pathname, the same shape `SectionTabs` next
  * to it already uses: Next server-renders it like everything else, so the
