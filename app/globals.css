@@ -560,8 +560,12 @@
     align-items: center;
     gap: 0.3rem;
     flex-shrink: 0;
-    height: 1.375rem;
-    padding: 0 0.5rem;
+    min-height: 1.375rem;
+    /* Never wider than its row. A short tag sits on one line as before; only
+       one longer than the whole row (a full leadership-principle name on a
+       320px phone) wraps inside itself instead of pushing the page sideways. */
+    max-width: 100%;
+    padding: 0.2rem 0.5rem;
     border: 1px solid transparent;
     border-radius: var(--radius-pill);
     background-color: var(--track);
@@ -570,8 +574,8 @@
     font-size: 0.6875rem;
     font-variant-numeric: tabular-nums;
     letter-spacing: 0.03em;
-    line-height: 1;
-    white-space: nowrap;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
   }
 
   .tag-outline {

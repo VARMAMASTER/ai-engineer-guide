@@ -11,6 +11,41 @@ import { ALL_ROUTES, seedDayOne } from './helpers'
  * rather than a hunt.
  */
 
+/** Everything wider than the viewport, by name — run in the page. */
+const measureOverflow = () => {
+  const root = document.documentElement
+  const limit = root.clientWidth
+  const offenders: string[] = []
+
+  for (const el of Array.from(document.querySelectorAll<HTMLElement>('*'))) {
+    const rect = el.getBoundingClientRect()
+    if (rect.width === 0 && rect.height === 0) continue
+    const style = window.getComputedStyle(el)
+    if (style.position === 'fixed') continue
+
+    const overflowsSelf = el.scrollWidth > el.clientWidth + 1 && style.overflowX === 'visible'
+    const pokesOut = rect.right > limit + 1
+    if (!overflowsSelf && !pokesOut) continue
+
+    const id = `${el.tagName.toLowerCase()}${el.id ? `#${el.id}` : ''}${
+      el.className && typeof el.className === 'string'
+        ? `.${el.className.trim().split(/\s+/).slice(0, 3).join('.')}`
+        : ''
+    }`
+    offenders.push(
+      `${id} [right=${Math.round(rect.right)} scrollW=${el.scrollWidth} clientW=${el.clientWidth} overflowX=${style.overflowX}]`,
+    )
+    if (offenders.length >= 6) break
+  }
+
+  return {
+    documentScrollWidth: root.scrollWidth,
+    clientWidth: limit,
+    bodyScrollWidth: document.body.scrollWidth,
+    offenders,
+  }
+}
+
 test.describe('responsive integrity at 390px', () => {
   test.beforeEach(async ({ page }, testInfo) => {
     test.skip(
@@ -31,39 +66,7 @@ test.describe('responsive integrity at 390px', () => {
       // Let the client components hydrate; a skeleton cannot overflow.
       await expect(page.locator('h1')).toBeVisible()
 
-      const report = await page.evaluate(() => {
-        const root = document.documentElement
-        const limit = root.clientWidth
-        const offenders: string[] = []
-
-        for (const el of Array.from(document.querySelectorAll<HTMLElement>('*'))) {
-          const rect = el.getBoundingClientRect()
-          if (rect.width === 0 && rect.height === 0) continue
-          const style = window.getComputedStyle(el)
-          if (style.position === 'fixed') continue
-
-          const overflowsSelf = el.scrollWidth > el.clientWidth + 1 && style.overflowX === 'visible'
-          const pokesOut = rect.right > limit + 1
-          if (!overflowsSelf && !pokesOut) continue
-
-          const id = `${el.tagName.toLowerCase()}${el.id ? `#${el.id}` : ''}${
-            el.className && typeof el.className === 'string'
-              ? `.${el.className.trim().split(/\s+/).slice(0, 3).join('.')}`
-              : ''
-          }`
-          offenders.push(
-            `${id} [right=${Math.round(rect.right)} scrollW=${el.scrollWidth} clientW=${el.clientWidth} overflowX=${style.overflowX}]`,
-          )
-          if (offenders.length >= 6) break
-        }
-
-        return {
-          documentScrollWidth: root.scrollWidth,
-          clientWidth: limit,
-          bodyScrollWidth: document.body.scrollWidth,
-          offenders,
-        }
-      })
+      const report = await page.evaluate(measureOverflow)
 
       expect(
         report.documentScrollWidth,
@@ -121,7 +124,10 @@ test.describe('responsive integrity at 390px', () => {
 
   test('the DSA problem rows stack rather than forcing a table scroll', async ({ page }) => {
     await page.goto('/dsa/arrays-hashing')
-    const row = page.locator('li').filter({ has: page.locator('label[data-item-id]') }).first()
+    const row = page
+      .locator('li')
+      .filter({ has: page.locator('label[data-item-id]') })
+      .first()
     const box = (await row.boundingBox())!
     expect(box.width).toBeLessThanOrEqual(390)
 
@@ -141,4 +147,30 @@ test.describe('responsive integrity at 390px', () => {
     expect(info.overflowX).toBe('auto')
     expect(info.width).toBeLessThanOrEqual(390)
   })
+})
+
+/**
+ * The smallest phones still sold (iPhone SE first gen, small Androids) are
+ * 320px wide. Only overflow is checked here: tap targets do not depend on width.
+ */
+test.describe('no sideways scroll at 320px', () => {
+  test.beforeEach(async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'mobile', 'phone widths only')
+    await page.setViewportSize({ width: 320, height: 700 })
+    await seedDayOne(page)
+  })
+
+  for (const route of ALL_ROUTES) {
+    test(`${route} fits 320px`, async ({ page }) => {
+      await page.goto(route)
+      await expect(page.locator('h1')).toBeVisible()
+      const report = await page.evaluate(measureOverflow)
+      expect(
+        report.documentScrollWidth,
+        `${route} overflows by ${report.documentScrollWidth - report.clientWidth}px. Offenders: ${
+          report.offenders.join(' | ') || 'none identified'
+        }`,
+      ).toBeLessThanOrEqual(report.clientWidth + 1)
+    })
+  }
 })
