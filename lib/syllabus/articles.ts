@@ -48,8 +48,8 @@ const escapeHtml = (s: string) => s.replace(/[&<>"']/g, (c) => ESCAPES[c])
  * mention tags like `<div>` in prose, and generated content has no business
  * injecting markup into the page.
  */
-function articleRenderer(): Marked {
-  const marked = pageRenderer({ courseHref: SYLLABUS_HREF, partSlug: '', refs: new Map(), minHeadingDepth: 2 })
+function articleRenderer(minHeadingDepth = 2): Marked {
+  const marked = pageRenderer({ courseHref: SYLLABUS_HREF, partSlug: '', refs: new Map(), minHeadingDepth })
   marked.use({
     renderer: {
       html(token) {
@@ -64,6 +64,19 @@ export function renderArticle(id: string): CourseBlock[] | null {
   const markdown = articleMarkdown(id)
   if (markdown === undefined) return null
   return renderBlocks(markdown, articleRenderer())
+}
+
+/**
+ * Several articles on one page — a module read as notes. One renderer for the
+ * whole page, so heading ids stay unique across articles (every article has a
+ * "TL;DR"), and the prose starts at `h3` under each topic's own `h2`.
+ */
+export function renderNotes(ids: string[]): { id: string; blocks: CourseBlock[] }[] {
+  const marked = articleRenderer(3)
+  return ids.flatMap((id) => {
+    const markdown = articleMarkdown(id)
+    return markdown === undefined ? [] : [{ id, blocks: renderBlocks(markdown, marked) }]
+  })
 }
 
 /** `[kind, title, url, note]`, exactly as the import writes it. */

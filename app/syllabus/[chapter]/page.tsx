@@ -12,6 +12,7 @@ import {
   chapterHref,
   chapterTopics,
   getChapter,
+  moduleNotesHref,
   partOf,
   topicHref,
   topicItemId,
@@ -47,6 +48,7 @@ export default async function ChapterPage({ params }: { params: Promise<{ chapte
   const modules = c.modules.map((m) => ({
     id: m.id,
     title: m.title,
+    notesHref: moduleNotesHref(m.id),
     topics: m.topics.map((t) => ({
       id: t.id,
       title: t.title,

@@ -158,6 +158,11 @@ describe('the service worker agrees about what is private', () => {
     }
   })
 
+  it('refuses to cache the question bank, a public tab whose content is personal', () => {
+    expect(isProtectedPath('/question-bank')).toBe(false)
+    expect(isPrivatePath('/question-bank')).toBe(true)
+  })
+
   it('also refuses to cache the auth pages, which are not "protected" but are personal', () => {
     for (const path of ['/sign-in', '/sign-up', '/auth/confirm']) {
       expect(isPrivatePath(path), path).toBe(true)
@@ -165,7 +170,9 @@ describe('the service worker agrees about what is private', () => {
   })
 
   it('still caches every public page', () => {
-    for (const href of [...NAV_DESTINATIONS, '/dsa/arrays-hashing', '/offline', '/kit']) {
+    // The question bank is a nav tab but personal, so it is the one exception.
+    const pub = NAV_DESTINATIONS.filter((h) => h !== '/question-bank')
+    for (const href of [...pub, '/dsa/arrays-hashing', '/offline', '/kit']) {
       expect(isPrivatePath(href), `${href} must stay offline-capable`).toBe(false)
     }
   })

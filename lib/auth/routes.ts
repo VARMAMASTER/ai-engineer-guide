@@ -21,6 +21,13 @@
 export const SIGN_IN_PATH = '/sign-in'
 export const SIGN_UP_PATH = '/sign-up'
 export const ACCOUNT_PATH = '/account'
+/**
+ * The owner's resume question bank. A nav tab, so NOT in ALWAYS_PROTECTED (a
+ * tab never bounces to a login form): the page renders a sign-in prompt when
+ * signed out, and the data itself is guarded by RLS. The service worker still
+ * refuses to cache it.
+ */
+export const QUESTION_BANK_PATH = '/question-bank'
 
 /** Protected wherever they appear, landing page included. */
 const ALWAYS_PROTECTED = [ACCOUNT_PATH, '/api/account'] as const

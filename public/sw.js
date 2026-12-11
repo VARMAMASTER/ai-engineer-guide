@@ -39,7 +39,7 @@
  *
  */
 
-const VERSION = 'v2'
+const VERSION = 'v3'
 const CACHE_PREFIX = 'aeg-'
 
 const CACHES = {
@@ -85,7 +85,7 @@ const PRECACHE_ASSETS = [
 function isPrivatePath(path) {
   const p = path.length > 1 && path.endsWith('/') ? path.slice(0, -1) : path
   const under = (prefix) => p === prefix || p.startsWith(prefix + '/')
-  if (under('/account') || under('/api/account')) return true
+  if (under('/account') || under('/api/account') || under('/question-bank')) return true
   if (under('/sign-in') || under('/sign-up') || under('/auth')) return true
   return false
 }

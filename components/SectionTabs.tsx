@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from 'react'
 import { usePathname } from 'next/navigation'
-import { tabFor, workspaceFor } from '@/lib/nav'
+import { prefetchFor, tabFor, workspaceFor } from '@/lib/nav'
 import Tabs from './ui/Tabs'
 import { useBareChrome } from './useBareChrome'
 
@@ -72,6 +72,7 @@ export default function SectionTabs() {
         items={workspace.tabs.map((tab) => ({
           id: tab.href,
           href: tab.href,
+          prefetch: prefetchFor(tab.href),
           label: tab.label,
         }))}
       />

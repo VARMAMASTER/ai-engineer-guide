@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import Checkbox from '@/components/Checkbox'
 import CourseProse from '@/components/CourseProse'
+import DoneAndNext from '@/components/syllabus/DoneAndNext'
 import Card from '@/components/ui/Card'
 import Panel from '@/components/ui/Panel'
 import Tag from '@/components/ui/Tag'
@@ -124,8 +125,11 @@ export default async function TopicPage({ params }: { params: Promise<{ chapter:
         </section>
       ) : null}
 
-      <div className="course-measure border-t border-[var(--panel-border)] pt-1">
+      <div className="course-measure flex min-w-0 flex-col gap-3 border-t border-[var(--panel-border)] pt-1">
         <Checkbox itemId={itemId} label="Mark this topic as done" labelText={`Mark ${here.topic.id} ${here.topic.title} as done`} />
+        {next ? (
+          <DoneAndNext itemId={itemId} nextHref={topicHref(next.topic.id)} nextLabel={`${next.topic.id} ${next.topic.title}`} />
+        ) : null}
       </div>
 
       <nav aria-label="Topics" className="grid min-w-0 gap-3 md:grid-cols-2">

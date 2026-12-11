@@ -34,6 +34,8 @@ export const STATIC_ROUTES = [
   '/syllabus',
   '/capstones',
   '/job-market',
+  // Personal content, but a public page: signed out it renders a sign-in prompt.
+  '/question-bank',
   // The two auth pages. Public by definition, so they belong in the sweep like
   // anything else — they are the highest-risk surface for a missing label or a
   // heading that only appears after hydration.
@@ -67,6 +69,8 @@ export const DYNAMIC_ROUTES = [
   // tables and the longest code lines of the 22.
   '/syllabus/7',
   '/syllabus/7/7-1-1',
+  // A module read as notes: every article of 7.1 on one page.
+  '/syllabus/7/notes/7-1',
 ] as const
 
 export const ALL_ROUTES = [...STATIC_ROUTES, ...DYNAMIC_ROUTES]

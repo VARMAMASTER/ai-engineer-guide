@@ -61,6 +61,63 @@ test.describe('syllabus', () => {
     await page.waitForURL('**/syllabus/7/7-1-2')
   })
 
+  test('Back goes up one level: topic to chapter to timeline', async ({ page }, testInfo) => {
+    await page.goto('/syllabus/7/7-1-1')
+    const back = page.getByTestId('back-link')
+    await expect(back).toHaveText('Chapter 7')
+    await back.click()
+    await page.waitForURL('**/syllabus/7')
+    await expect(page.getByTestId('back-link')).toHaveText('Timeline')
+    await page.getByTestId('back-link').click()
+    await page.waitForURL(/\/syllabus$/)
+    await expect(page.getByTestId('back-link')).toHaveCount(0)
+
+    if (testInfo.project.name === 'mobile') {
+      // The pinned top-bar arrow does the same, wherever you have scrolled to.
+      await page.goto('/syllabus/7/7-1-1')
+      await page.mouse.wheel(0, 4000)
+      await page.getByTestId('topbar-back').click()
+      await page.waitForURL('**/syllabus/7')
+    }
+  })
+
+  test('Settings has a Back button', async ({ page }) => {
+    await page.goto('/syllabus')
+    await page.getByTestId('settings-link').click()
+    await page.waitForURL('**/settings')
+    await page.getByTestId('back-link').click()
+    await page.waitForURL(/\/syllabus$/)
+  })
+
+  test('Done, next topic ticks this one and opens the next', async ({ page }) => {
+    await page.goto('/syllabus/7/7-1-1')
+    await page.getByTestId('done-and-next').click()
+    await page.waitForURL('**/syllabus/7/7-1-2')
+    expect((await readStoredBlob(page)).completed['syl-7.1.1']).toBeTruthy()
+  })
+
+  test('a module reads as one page of notes, linked from its chapter', async ({ page }) => {
+    await page.goto('/syllabus/7')
+    await page.getByRole('link', { name: /Read module 7\.1 .* as notes/ }).click()
+    await page.waitForURL('**/syllabus/7/notes/7-1')
+    await expect(page.locator('section[id^="t-7-1-"]')).toHaveCount(5)
+    await expect(page.getByTestId('back-link')).toHaveText('Chapter 7')
+  })
+
+  test('Today points at the next unfinished topic', async ({ page }) => {
+    await page.goto('/today')
+    const card = page.getByTestId('continue-syllabus')
+    await expect(card).toContainText('1.1.1')
+    await card.getByRole('link', { name: 'Read next topic' }).click()
+    await page.waitForURL('**/syllabus/1/1-1-1')
+  })
+
+  test('the question bank shows nothing personal when signed out', async ({ page }) => {
+    await page.goto('/question-bank')
+    await expect(page.getByTestId('bank-signed-out')).toBeVisible()
+    await expect(page.getByText('Flag on the resume')).toHaveCount(0)
+  })
+
   test('job-market search narrows the postings', async ({ page }) => {
     await page.goto('/job-market')
     const count = page.getByTestId('postings-count')

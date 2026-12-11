@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { WORKSPACES, workspaceFor } from '@/lib/nav'
+import { WORKSPACES, prefetchFor, workspaceFor } from '@/lib/nav'
 import NavIcon from './NavIcon'
 import { useBareChrome } from './useBareChrome'
 import { useLastTabs } from './useLastTabs'
@@ -36,6 +36,7 @@ export default function BottomNav() {
           <Link
             key={w.id}
             href={landing(w)}
+            prefetch={prefetchFor(landing(w))}
             aria-label={w.label}
             data-active={active ? 'true' : 'false'}
             data-workspace={w.id}

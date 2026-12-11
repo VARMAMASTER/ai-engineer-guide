@@ -21,6 +21,7 @@ export interface TopicRowData {
 export interface ModuleData {
   id: string
   title: string
+  notesHref: string
   topics: TopicRowData[]
 }
 
@@ -101,12 +102,21 @@ export default function ChapterTopics({ modules }: { modules: ModuleData[] }) {
         if (topics.length === 0) return null
         return (
           <Panel key={m.id} id={`m-${m.id.replace('.', '-')}`} className="flex min-w-0 scroll-mt-24 flex-col gap-1 p-3 md:p-4">
-            <div className="flex min-w-0 items-baseline justify-between gap-3 px-1 pb-1">
+            <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 px-1 pb-1">
               <h2 className="min-w-0 text-base">
                 <span className="readout mr-2 text-[var(--accent)]">{m.id}</span>
                 {m.title}
               </h2>
-              <TopicCount itemIds={m.topics.map((t) => t.itemId)} label={`Module ${m.id} topics done`} />
+              <span className="flex shrink-0 items-center gap-2">
+                <TopicCount itemIds={m.topics.map((t) => t.itemId)} label={`Module ${m.id} topics done`} />
+                <Link
+                  href={m.notesHref}
+                  className="inline-flex min-h-11 items-center rounded-[var(--radius-sm)] px-2 text-xs font-medium text-[var(--accent)] hover:bg-[var(--accent-soft)]"
+                  aria-label={`Read module ${m.id} ${m.title} as notes`}
+                >
+                  Read as notes
+                </Link>
+              </span>
             </div>
             <ul className="flex min-w-0 flex-col">
               {topics.map((t) => (

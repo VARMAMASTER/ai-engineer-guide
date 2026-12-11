@@ -62,6 +62,14 @@ const PATHS: Record<string, React.ReactNode> = {
       <path d="M7 20v-6M12 20V8M17 20v-9" />
     </>
   ),
+  // Question bank — a speech bubble with a question in it.
+  '/question-bank': (
+    <>
+      <path d="M4 5.5h16v10H10l-4 3.5v-3.5H4z" />
+      <path d="M10.2 8.6a1.9 1.9 0 113 1.5c-.7.4-1.2.9-1.2 1.6" />
+      <path d="M12 13.4v.1" />
+    </>
+  ),
   // Today — a day cell inside the calendar month.
   '/today': (
     <>

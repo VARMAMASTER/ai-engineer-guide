@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { WORKSPACES, isActive, workspaceFor } from '@/lib/nav'
+import { WORKSPACES, isActive, prefetchFor, workspaceFor } from '@/lib/nav'
 import { useProgress } from '@/lib/progress/store'
 import { useHydrated } from '@/lib/progress/useHydrated'
 import { weekNumber } from '@/lib/progress/selectors'
@@ -83,6 +83,7 @@ export default function SideNav() {
               <li key={tab.href}>
                 <Link
                   href={tab.href}
+                  prefetch={prefetchFor(tab.href)}
                   aria-current={on ? 'page' : undefined}
                   data-active={on ? 'true' : 'false'}
                   className={rowClass(on)}

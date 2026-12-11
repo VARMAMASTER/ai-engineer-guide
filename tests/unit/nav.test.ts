@@ -42,7 +42,7 @@ describe('tabs', () => {
         '/today', '/roadmap', '/courses', '/dsa', '/system-design', '/lld', '/ai-ml',
         '/projects', '/reading', '/feed', '/cs-fundamentals', '/hardware',
         '/behavioural', '/companies', '/mock', '/revise',
-        '/syllabus', '/capstones', '/job-market',
+        '/syllabus', '/capstones', '/job-market', '/question-bank',
       ].sort(),
     )
     expect(new Set(ALL_TABS.map((t) => t.href)).size).toBe(ALL_TABS.length)

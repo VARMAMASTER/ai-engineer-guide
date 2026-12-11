@@ -67,15 +67,36 @@ file.
   readable only by its owner, with no write policies.
   `scripts/load-question-bank.py` applies the migration and loads the row.
 
-## Blocked, waiting on the owner
+## Follow-up, same day: the left-out parts and back navigation
+
+The owner asked for everything that had been left out, plus back buttons on
+phone and desktop.
+
+- **Module notes.** `/syllabus/[n]/notes/[module]` puts every article of a
+  module on one page, with a done tick per topic. Each module on the chapter
+  page links to it with "Read as notes".
+- **Today and Roadmap.**
+  - Today and the Timeline show a "Continue the syllabus" card that points at
+    the first unticked topic.
+  - The Roadmap shows progress for each part.
+  - Each article has a "Done, next topic" button.
+- **Question bank** (`/question-bank`).
+  - It is a nav tab, so it stays public by the existing rule that a tab never
+    bounces to a login form. Signed out, it shows a sign-in prompt. The data
+    is guarded by RLS, the service worker never caches the page, and no nav
+    link prefetches it.
+  - It renders the bank with Likelihood and Round filters.
+- **Back navigation.**
+  - Every page below a tab has a Back button that goes up one level: topic →
+    chapter → Timeline, course part → contents. On desktop the full trail
+    sits beside it.
+  - On a phone, the pinned top bar swaps its wordmark for a back arrow on deep
+    pages.
+  - Settings, Account and the kit get a history Back, falling back to Today.
+
+## Still blocked, waiting on the owner
 
 The Supabase project in `.env.local` and in the deployed bundle no longer
-exists: its host does not resolve on any public DNS. The table and the loader
-are ready, but nothing could be loaded. That also means sign-in is currently
-broken on the live site. Until a database is reconnected, there is no Question
-bank tab.
-
-## Left out
-
-- The source file's "read a whole module as notes" view.
-- Linking the syllabus into Today or the Roadmap.
+exists: its host does not resolve on any public DNS. The table, the loader
+and the page are ready. Once a database is reconnected, running the loader
+fills the Question bank. Until then, sign-in is broken on the live site.

@@ -1,7 +1,9 @@
+import { ContinueSyllabus, type TopicStub } from '@/components/syllabus/SyllabusLinks'
 import SyllabusTimeline, { type PartGroup } from '@/components/syllabus/SyllabusTimeline'
 import {
   SYLLABUS,
   TRACK_LABEL,
+  allTopics,
   chapterHref,
   chapterTopics,
   getChapter,
@@ -68,6 +70,11 @@ export default function SyllabusPage() {
           </div>
         ))}
       </dl>
+
+      <ContinueSyllabus
+        topics={allTopics().map(({ topic }): TopicStub => [topic.id, topic.title])}
+        chapters={Object.fromEntries(SYLLABUS.chapters.map((c) => [String(c.n), c.title]))}
+      />
 
       <SyllabusTimeline parts={parts} allItemIds={allItemIds} />
     </div>

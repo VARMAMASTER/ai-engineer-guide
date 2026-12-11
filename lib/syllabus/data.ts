@@ -112,6 +112,17 @@ export function topicHref(id: string): string {
   return `${chapterHref(Number(id.split('.')[0]))}/${topicSlug(id)}`
 }
 
+/** A module's notes page: every topic in the module, read as one page. */
+export function moduleNotesHref(moduleId: string): string {
+  return `${chapterHref(Number(moduleId.split('.')[0]))}/notes/${topicSlug(moduleId)}`
+}
+
+export function getModule(id: string): { module: SyllabusModule; chapter: SyllabusChapter } | undefined {
+  const chapter = getChapter(Number(id.split('.')[0]))
+  const found = chapter?.modules.find((m) => m.id === id)
+  return chapter && found ? { module: found, chapter } : undefined
+}
+
 /** The key a topic's tick is stored under in the progress store. */
 export function topicItemId(id: string): string {
   return `syl-${id}`

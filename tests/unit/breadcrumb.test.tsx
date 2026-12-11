@@ -4,6 +4,7 @@ import { render, screen, cleanup, within } from '@testing-library/react'
 let path = '/'
 vi.mock('next/navigation', () => ({
   usePathname: () => path,
+  useRouter: () => ({ back: vi.fn(), push: vi.fn() }),
 }))
 
 import Breadcrumb from '@/components/Breadcrumb'
@@ -41,14 +42,48 @@ describe('Breadcrumb', () => {
     expect(screen.queryByRole('navigation', { name: 'Breadcrumb' })).toBeNull()
   })
 
-  it('renders nothing for a route the nav model does not own', () => {
-    path = '/settings'
+  it('gives Settings, Account and the kit a history Back, since they have no parent tab', () => {
+    for (const p of ['/settings', '/account', '/kit']) {
+      path = p
+      render(<Breadcrumb />)
+      const nav = screen.getByRole('navigation', { name: 'Breadcrumb' })
+      expect(within(nav).getByRole('button', { name: 'Back' })).toBeTruthy()
+      cleanup()
+    }
+  })
+
+  it('renders nothing for a route the nav model does not own and that is not standalone', () => {
+    path = '/no-such-page'
     render(<Breadcrumb />)
     expect(screen.queryByRole('navigation', { name: 'Breadcrumb' })).toBeNull()
+  })
 
-    path = '/kit'
+  it('backs a syllabus topic up to its chapter, and lists the whole trail', () => {
+    path = '/syllabus/7/7-1-1'
     render(<Breadcrumb />)
-    expect(screen.queryAllByRole('navigation', { name: 'Breadcrumb' })).toHaveLength(0)
+    const nav = screen.getByRole('navigation', { name: 'Breadcrumb' })
+    const back = within(nav).getByTestId('back-link')
+    expect(back.getAttribute('href')).toBe('/syllabus/7')
+    expect(back.textContent).toBe('Chapter 7')
+    const trail = within(nav).getAllByRole('link').slice(1)
+    expect(trail.map((l) => [l.textContent, l.getAttribute('href')])).toEqual([
+      ['Timeline', '/syllabus'],
+      ['Chapter 7', '/syllabus/7'],
+    ])
+  })
+
+  it('backs module notes up to the chapter, skipping the non-page /notes level', () => {
+    path = '/syllabus/7/notes/7-1'
+    render(<Breadcrumb />)
+    expect(screen.getByTestId('back-link').getAttribute('href')).toBe('/syllabus/7')
+  })
+
+  it('backs a course part up to the course contents', () => {
+    path = '/courses/neural-networks-end-to-end/part-vi'
+    render(<Breadcrumb />)
+    const back = screen.getByTestId('back-link')
+    expect(back.getAttribute('href')).toBe('/courses/neural-networks-end-to-end')
+    expect(back.textContent).toBe('Course contents')
   })
 
   it('renders the tab for a sub-page of it', () => {

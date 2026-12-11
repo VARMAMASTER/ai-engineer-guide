@@ -101,12 +101,27 @@ export const WORKSPACES: NavWorkspace[] = [
       { href: '/syllabus', label: 'Timeline', short: 'Timeline' },
       { href: '/capstones', label: 'Capstones & loop', short: 'Capstones' },
       { href: '/job-market', label: 'Job market', short: 'Jobs' },
+      // Signed-in only (lib/auth/routes.ts): the owner's own resume questions.
+      { href: '/question-bank', label: 'Question bank', short: 'Questions' },
     ],
   },
 ]
 
 /** Every tab in every workspace, in nav order. */
 export const ALL_TABS: NavItem[] = WORKSPACES.flatMap((w) => w.tabs)
+
+/**
+ * Tabs whose page is rendered per visitor and never prefetched: the question
+ * bank reads the visitor's own database row, so a prefetch is a wasted (and,
+ * signed out, slow) database round trip, the same reason the Account link is
+ * `prefetch={false}`.
+ */
+const NO_PREFETCH = new Set(['/question-bank'])
+
+/** `false` for a link that must not be prefetched, otherwise the default. */
+export function prefetchFor(href: string): false | undefined {
+  return NO_PREFETCH.has(href) ? false : undefined
+}
 
 /** Where a workspace lands when nothing better is remembered: its first tab. */
 export function landingFor(workspace: NavWorkspace): string {
@@ -150,18 +165,50 @@ export interface Crumb {
 }
 
 /**
- * The way back up from `pathname` — never the page itself.
+ * The pages between a tab and a deep leaf that are real pages of their own.
  *
- * `/dsa/arrays-hashing` sits under the DSA tab: `[DSA]`. A tab's own page
- * (`/dsa`, `/today`) is already marked in the nav, so it gets `[]`, and so
- * does any route `workspaceFor` cannot place — Settings, `/kit`, a 404. The
- * workspace is not a crumb: it has no page of its own to go back to, and the
- * rail / tab bar already says which one you are in.
+ * Most deep pages sit directly under their tab (`/dsa/arrays-hashing`). Two
+ * areas go one level deeper, and that middle level is a page you want to get
+ * back to: a course's contents (`/courses/<course>`) above its parts, and a
+ * syllabus chapter (`/syllabus/<n>`) above its topics and module notes. Any
+ * other in-between path (`/syllabus/7/notes`) is not a page and is skipped.
+ */
+function middleLabel(path: string): string | null {
+  const chapter = /^\/syllabus\/(\d+)$/.exec(path)
+  if (chapter) return `Chapter ${chapter[1]}`
+  if (/^\/courses\/[^/]+$/.test(path)) return 'Course contents'
+  return null
+}
+
+/**
+ * The way back up from `pathname`, outermost first — never the page itself.
+ *
+ * `/dsa/arrays-hashing` sits under the DSA tab: `[DSA]`. A syllabus topic sits
+ * under its chapter, which sits under the Timeline: `[Timeline, Chapter 7]`. A
+ * tab's own page (`/dsa`, `/today`) is already marked in the nav, so it gets
+ * `[]`, and so does any route `workspaceFor` cannot place — Settings, `/kit`, a
+ * 404. The workspace is not a crumb: it has no page of its own to go back to,
+ * and the rail / tab bar already says which one you are in.
  */
 export function trailFor(pathname: string): Crumb[] {
   const workspace = workspaceFor(pathname)
   if (!workspace) return []
   const tab = tabFor(pathname, workspace)
   if (!tab || pathname === tab.href) return []
-  return [{ href: tab.href, label: tab.label }]
+
+  const trail: Crumb[] = [{ href: tab.href, label: tab.label }]
+  const rest = pathname.slice(tab.href.length).split('/').filter(Boolean)
+  let path = tab.href
+  // Every prefix strictly between the tab and the leaf.
+  for (const segment of rest.slice(0, -1)) {
+    path += `/${segment}`
+    const label = middleLabel(path)
+    if (label) trail.push({ href: path, label })
+  }
+  return trail
+}
+
+/** The page one level up from `pathname` — where a back button goes. */
+export function parentOf(pathname: string): Crumb | null {
+  return trailFor(pathname).at(-1) ?? null
 }

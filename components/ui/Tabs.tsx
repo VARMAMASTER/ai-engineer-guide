@@ -55,6 +55,8 @@ export interface TabItem {
    * no panel is rendered. Either every item has one or none do.
    */
   href?: string
+  /** Link mode only: `false` turns off the router prefetch for this item. */
+  prefetch?: false
   /** Skipped by the arrow keys and not activatable. */
   disabled?: boolean
 }
@@ -192,6 +194,7 @@ export default function Tabs({
                 key={item.id}
                 {...shared}
                 href={item.href!}
+                prefetch={item.prefetch}
                 aria-current={isSelected ? 'page' : undefined}
                 tabIndex={item.id === rovingId ? 0 : -1}
                 onFocus={() => setRoving(item.id)}

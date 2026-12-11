@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { useEffect, useId, useRef, useState } from 'react'
-import { WORKSPACES, type NavWorkspace } from '@/lib/nav'
+import { WORKSPACES, prefetchFor, type NavWorkspace } from '@/lib/nav'
 import NavIcon from './NavIcon'
 
 /**
@@ -120,6 +120,7 @@ export default function WorkspaceMenu({
               <li key={w.id}>
                 <Link
                   href={landing(w)}
+                  prefetch={prefetchFor(landing(w))}
                   data-workspace={w.id}
                   data-active={on ? 'true' : 'false'}
                   onClick={() => setOpen(false)}

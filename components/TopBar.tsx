@@ -6,7 +6,7 @@ import { useProgress } from '@/lib/progress/store'
 import { useHydrated } from '@/lib/progress/useHydrated'
 import { dayNumber, streak, weekNumber, weekProgress } from '@/lib/progress/selectors'
 import { addDays, todayIso } from '@/lib/date'
-import { SETTINGS_ITEM, isActive } from '@/lib/nav'
+import { SETTINGS_ITEM, isActive, parentOf } from '@/lib/nav'
 import { useUser } from '@/lib/auth/useUser'
 import { ACCOUNT_PATH } from '@/lib/auth/routes'
 import { DB_CONFIGURED } from '@/lib/db/env'
@@ -32,6 +32,7 @@ export default function TopBar() {
   const completed = useProgress((s) => s.completed)
   const hours = useProgress((s) => s.hours)
   const { user } = useUser()
+  const parent = parentOf(pathname)
 
   const today = todayIso()
   const day = hydrated ? dayNumber(startDate, today) : null
@@ -68,12 +69,38 @@ export default function TopBar() {
       <div className="flex min-h-[var(--topbar-h)] items-center gap-2 px-3 py-2 md:gap-6 md:px-8">
         {/* Phones have no sidebar, so the name lives here and doubles as the
             way home. The bottom tab bar and the breadcrumb do the rest. */}
-        <Link
-          href="/today"
-          className="readout -ml-1 inline-flex min-h-11 items-center rounded-[var(--radius-sm)] px-1 font-medium text-[var(--text)] md:hidden"
-        >
-          UNYFIDE
-        </Link>
+        {/* On a deep page the wordmark becomes Back: this bar stays pinned
+            while you scroll, so the way up is one tap away even at the foot
+            of a long article. Same destination as the Back button at the top
+            of the page (`parentOf`), never browser history. */}
+        {parent ? (
+          <Link
+            href={parent.href}
+            aria-label={`Back to ${parent.label}`}
+            data-testid="topbar-back"
+            className="-ml-1 inline-flex min-h-11 min-w-11 items-center justify-center rounded-[var(--radius-sm)] text-[var(--text)] hover:bg-[var(--track)] md:hidden"
+          >
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              className="h-5 w-5"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M15 6l-6 6 6 6" />
+            </svg>
+          </Link>
+        ) : (
+          <Link
+            href="/today"
+            className="readout -ml-1 inline-flex min-h-11 items-center rounded-[var(--radius-sm)] px-1 font-medium text-[var(--text)] md:hidden"
+          >
+            UNYFIDE
+          </Link>
+        )}
 
         <div className="flex min-w-0 items-baseline gap-3 md:gap-5">
           {startDate === null && hydrated ? (
