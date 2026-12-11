@@ -30,6 +30,10 @@ export const STATIC_ROUTES = [
   '/revise',
   '/revise/sheets',
   '/settings',
+  // The Syllabus workspace's three tabs.
+  '/syllabus',
+  '/capstones',
+  '/job-market',
   // The two auth pages. Public by definition, so they belong in the sweep like
   // anything else — they are the highest-risk surface for a missing label or a
   // heading that only appears after hydration.
@@ -59,6 +63,10 @@ export const DYNAMIC_ROUTES = [
   '/projects/rag',
   '/revise/transformers',
   '/companies/google',
+  // A syllabus chapter, and a topic article: chapter 7 (RAG) has the widest
+  // tables and the longest code lines of the 22.
+  '/syllabus/7',
+  '/syllabus/7/7-1-1',
 ] as const
 
 export const ALL_ROUTES = [...STATIC_ROUTES, ...DYNAMIC_ROUTES]

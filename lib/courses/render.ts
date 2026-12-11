@@ -46,6 +46,12 @@ export interface RenderContext {
   partSlug: string
   /** Every `§` destination in the course. */
   refs: Map<string, SectionRef>
+  /**
+   * The shallowest heading level the prose may use. A course section already
+   * has its own `h2`, so prose headings start at `h3` (the default); a page
+   * whose prose sits straight under the `h1` starts at `h2`.
+   */
+  minHeadingDepth?: number
 }
 
 /* --- escaping ------------------------------------------------------------- */
@@ -184,7 +190,7 @@ export function pageRenderer(ctx: RenderContext) {
        * command palette and a `§` can all land on it.
        */
       heading(this: { parser: { parseInline: (t: Tokens.Generic[]) => string } }, token: Tokens.Heading) {
-        const depth = Math.min(Math.max(token.depth, 3), 6)
+        const depth = Math.min(Math.max(token.depth, ctx.minHeadingDepth ?? 3), 6)
         const text = this.parser.parseInline(token.tokens)
         const id = uniqueId(slugFromTokens(text))
         return `<h${depth} id="${id}" class="course-head">${text}</h${depth}>\n`

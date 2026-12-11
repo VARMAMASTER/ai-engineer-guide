@@ -54,6 +54,8 @@ export type SearchKind =
   | 'milestone'
   | 'reading'
   | 'week'
+  | 'syllabus-chapter'
+  | 'syllabus-topic'
 
 /** Human label for the badge on a result row. */
 export const KIND_LABEL: Record<SearchKind, string> = {
@@ -81,6 +83,8 @@ export const KIND_LABEL: Record<SearchKind, string> = {
   milestone: 'Milestone',
   reading: 'Reading',
   week: 'Week',
+  'syllabus-chapter': 'Syllabus chapter',
+  'syllabus-topic': 'Syllabus topic',
 }
 
 /**
@@ -118,6 +122,8 @@ const KIND_WEIGHT: Record<SearchKind, number> = {
   milestone: 1,
   reading: 1,
   week: 1,
+  'syllabus-chapter': 1.1,
+  'syllabus-topic': 1,
 }
 
 export interface SearchItem {
@@ -413,6 +419,44 @@ function item(
 
 type ContentModule = typeof import('@/lib/content/index')
 type CoursesModule = typeof import('@/content/courses/outlines.generated')
+type SyllabusModule = typeof import('@/lib/syllabus/data')
+
+/** The syllabus half: one row per chapter and one per topic, 1,295 in all. */
+export function buildSyllabusItems({
+  SYLLABUS,
+  chapterHref,
+  topicHref,
+}: Pick<SyllabusModule, 'SYLLABUS' | 'chapterHref' | 'topicHref'>): SearchItem[] {
+  const items: SearchItem[] = []
+  for (const chapter of SYLLABUS.chapters) {
+    items.push(
+      item(
+        `syllabus-ch:${chapter.n}`,
+        'syllabus-chapter',
+        chapter.title,
+        chapterHref(chapter.n),
+        `Syllabus · Chapter ${chapter.n}`,
+        body(chapter.modules.map((m) => m.title), chapter.project),
+      ),
+    )
+    for (const mod of chapter.modules) {
+      for (const topic of mod.topics) {
+        items.push(
+          item(
+            `syllabus-topic:${topic.id}`,
+            'syllabus-topic',
+            topic.title,
+            topicHref(topic.id),
+            `Syllabus ${topic.id} · ${chapter.title}`,
+            // The dotted number rides along, so "7.3" finds that module's topics.
+            body(topic.id, mod.title),
+          ),
+        )
+      }
+    }
+  }
+  return items
+}
 
 /** The course half of the index: one row per course, part and section. */
 export function buildCourseItems({ courseOutlines }: Pick<CoursesModule, 'courseOutlines'>): SearchItem[] {
@@ -483,8 +527,14 @@ export function buildItems(
    * required so a fixture-driven test can keep calling `buildItems(mod)`.
    */
   courses: Pick<CoursesModule, 'courseOutlines'> = { courseOutlines: [] },
+  /** The syllabus outline; optional for the same reason as `courses`. */
+  syllabus?: Pick<SyllabusModule, 'SYLLABUS' | 'chapterHref' | 'topicHref'>,
 ): SearchItem[] {
-  const items: SearchItem[] = [...DESTINATIONS, ...buildCourseItems(courses)]
+  const items: SearchItem[] = [
+    ...DESTINATIONS,
+    ...buildCourseItems(courses),
+    ...(syllabus ? buildSyllabusItems(syllabus) : []),
+  ]
 
   /* DSA ------------------------------------------------------------------ */
   const dsaHref = new Map<string, string>()
@@ -738,11 +788,12 @@ export function getSearchIndex(): Promise<SearchItem[]> {
     // outline. Neither is in the first-paint bundle — the outline in
     // particular is 30KB of headings for a 365KB document that is never
     // shipped at all, and both arrive only when the palette is first opened.
-    const [mod, courses] = await Promise.all([
+    const [mod, courses, syllabus] = await Promise.all([
       import('@/lib/content/index'),
       import('@/content/courses/outlines.generated'),
+      import('@/lib/syllabus/data'),
     ])
-    return buildItems(mod, courses)
+    return buildItems(mod, courses, syllabus)
   })()
   return indexPromise
 }

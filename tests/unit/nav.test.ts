@@ -14,8 +14,8 @@ import {
 import { NAV_ICON_NAMES } from '@/components/NavIcon'
 
 describe('workspaces', () => {
-  it('is Plan, Interview Prep and AI Engineering, in switcher order', () => {
-    expect(WORKSPACES.map((w) => w.id)).toEqual(['plan', 'prep', 'ai'])
+  it('is Plan, Interview Prep, AI Engineering and Syllabus, in switcher order', () => {
+    expect(WORKSPACES.map((w) => w.id)).toEqual(['plan', 'prep', 'ai', 'syllabus'])
   })
 
   it('keeps every tab-bar label under 10 characters', () => {
@@ -42,6 +42,7 @@ describe('tabs', () => {
         '/today', '/roadmap', '/courses', '/dsa', '/system-design', '/lld', '/ai-ml',
         '/projects', '/reading', '/feed', '/cs-fundamentals', '/hardware',
         '/behavioural', '/companies', '/mock', '/revise',
+        '/syllabus', '/capstones', '/job-market',
       ].sort(),
     )
     expect(new Set(ALL_TABS.map((t) => t.href)).size).toBe(ALL_TABS.length)
@@ -49,6 +50,18 @@ describe('tabs', () => {
 
   it('keeps every short label under 10 characters', () => {
     for (const t of [...ALL_TABS, SETTINGS_ITEM]) expect(t.short.length, t.href).toBeLessThanOrEqual(10)
+  })
+
+  it('never lets one tab prefix-match another in the same workspace', () => {
+    // isActive is a prefix match, so a tab nested under a sibling tab would
+    // light both. The syllabus keeps its other tabs at the top level for this.
+    for (const w of WORKSPACES) {
+      for (const a of w.tabs) {
+        for (const b of w.tabs) {
+          if (a !== b) expect(b.href.startsWith(`${a.href}/`), `${b.href} under ${a.href}`).toBe(false)
+        }
+      }
+    }
   })
 
   it('keeps Settings out of every workspace', () => {

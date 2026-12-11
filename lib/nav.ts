@@ -88,6 +88,21 @@ export const WORKSPACES: NavWorkspace[] = [
       { href: '/feed', label: 'AI Feed', short: 'Feed' },
     ],
   },
+  {
+    // The AI Engineer & FDE syllabus. Its pages are `/syllabus/...`, but its
+    // other two tabs sit at the top level rather than under `/syllabus/` so a
+    // tab never prefix-matches another tab in the same workspace (`isActive`
+    // would light both).
+    id: 'syllabus',
+    label: 'Syllabus',
+    short: 'Syllabus',
+    blurb: 'AI Engineer and FDE, chapter by chapter',
+    tabs: [
+      { href: '/syllabus', label: 'Timeline', short: 'Timeline' },
+      { href: '/capstones', label: 'Capstones & loop', short: 'Capstones' },
+      { href: '/job-market', label: 'Job market', short: 'Jobs' },
+    ],
+  },
 ]
 
 /** Every tab in every workspace, in nav order. */

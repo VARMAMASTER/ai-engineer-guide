@@ -30,6 +30,38 @@ const PATHS: Record<string, React.ReactNode> = {
       <path d="M9.5 3v3.5M14.5 3v3.5M9.5 17.5V21M14.5 17.5V21M3 9.5h3.5M3 14.5h3.5M17.5 9.5H21M17.5 14.5H21" />
     </>
   ),
+  // Syllabus workspace — a stack of chapters, the open one on top.
+  syllabus: (
+    <>
+      <path d="M4 7.5L12 4l8 3.5-8 3.5z" />
+      <path d="M4 12l8 3.5 8-3.5" />
+      <path d="M4 16.5L12 20l8-3.5" />
+    </>
+  ),
+  // Timeline — milestones along a line, the way the syllabus reads.
+  '/syllabus': (
+    <>
+      <path d="M3 12h18" />
+      <circle cx="6" cy="12" r="2" />
+      <circle cx="12" cy="12" r="2" />
+      <circle cx="18" cy="12" r="2" />
+      <path d="M6 6v4M12 14v4M18 6v4" />
+    </>
+  ),
+  // Capstones — a flag on the finish line.
+  '/capstones': (
+    <>
+      <path d="M6 21V4" />
+      <path d="M6 4.5h11l-2.5 4 2.5 4H6" />
+    </>
+  ),
+  // Job market — bars of how often postings ask for a skill.
+  '/job-market': (
+    <>
+      <path d="M4 20h16" />
+      <path d="M7 20v-6M12 20V8M17 20v-9" />
+    </>
+  ),
   // Today — a day cell inside the calendar month.
   '/today': (
     <>
