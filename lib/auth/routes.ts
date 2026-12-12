@@ -21,6 +21,7 @@
 export const SIGN_IN_PATH = '/sign-in'
 export const SIGN_UP_PATH = '/sign-up'
 export const ACCOUNT_PATH = '/account'
+export const PROFILE_PATH = '/profile'
 /**
  * The owner's resume question bank. A nav tab, so NOT in ALWAYS_PROTECTED (a
  * tab never bounces to a login form): the page renders a sign-in prompt when
@@ -30,7 +31,7 @@ export const ACCOUNT_PATH = '/account'
 export const QUESTION_BANK_PATH = '/question-bank'
 
 /** Protected wherever they appear, landing page included. */
-const ALWAYS_PROTECTED = [ACCOUNT_PATH, '/api/account'] as const
+const ALWAYS_PROTECTED = [ACCOUNT_PATH, PROFILE_PATH, '/api/account'] as const
 
 /** Reachable only while signed OUT; a signed-in visitor is sent to /account. */
 const SIGNED_OUT_ONLY = [SIGN_IN_PATH, SIGN_UP_PATH] as const

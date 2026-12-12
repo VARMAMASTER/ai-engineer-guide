@@ -46,10 +46,12 @@ describe('the learning half stays public', () => {
 })
 
 describe('the private half is gated', () => {
-  it('protects the account and its API', () => {
+  it('protects the account, profile, and account API', () => {
     expect(isProtectedPath(ACCOUNT_PATH)).toBe(true)
     expect(isProtectedPath('/account/')).toBe(true)
     expect(isProtectedPath('/account/danger')).toBe(true)
+    expect(isProtectedPath('/profile')).toBe(true)
+    expect(isProtectedPath('/profile/')).toBe(true)
     expect(isProtectedPath('/api/account/export')).toBe(true)
   })
 
@@ -151,6 +153,8 @@ describe('the service worker agrees about what is private', () => {
     for (const path of [
       '/account',
       '/account/',
+      '/profile',
+      '/profile/',
       '/api/account/export',
     ]) {
       expect(isProtectedPath(path), path).toBe(true)

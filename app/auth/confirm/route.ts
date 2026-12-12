@@ -1,8 +1,26 @@
-import type { EmailOtpType } from '@supabase/supabase-js'
+import type { EmailOtpType, User } from '@supabase/supabase-js'
 import { redirect } from 'next/navigation'
 import type { NextRequest } from 'next/server'
 import { createClient } from '@/lib/db/server'
-import { ACCOUNT_PATH, SIGN_IN_PATH, safeNext } from '@/lib/auth/routes'
+import { PROFILE_PATH, SIGN_IN_PATH, safeNext } from '@/lib/auth/routes'
+
+async function seedDisplayName(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  user: User | null | undefined,
+) {
+  const rawName = user?.user_metadata?.display_name
+  if (!user || typeof rawName !== 'string' || !rawName.trim()) return
+  const displayName = rawName.trim().slice(0, 80)
+  const { data: existing } = await supabase
+    .from('learn_profile')
+    .select('display_name')
+    .maybeSingle<{ display_name: string | null }>()
+  if (existing?.display_name) return
+  await supabase.from('learn_profile').upsert(
+    { user_id: user.id, display_name: displayName, updated_at: new Date().toISOString() },
+    { onConflict: 'user_id' },
+  )
+}
 
 /**
  * Where the link in a confirmation email lands.
@@ -22,7 +40,7 @@ import { ACCOUNT_PATH, SIGN_IN_PATH, safeNext } from '@/lib/auth/routes'
  */
 export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url)
-  const next = safeNext(searchParams.get('next'), ACCOUNT_PATH)
+  const next = safeNext(searchParams.get('next'), PROFILE_PATH)
 
   const tokenHash = searchParams.get('token_hash')
   const type = searchParams.get('type') as EmailOtpType | null
@@ -31,11 +49,17 @@ export async function GET(request: NextRequest) {
   const supabase = await createClient()
 
   if (tokenHash && type) {
-    const { error } = await supabase.auth.verifyOtp({ type, token_hash: tokenHash })
-    if (!error) redirect(next)
+    const { data, error } = await supabase.auth.verifyOtp({ type, token_hash: tokenHash })
+    if (!error) {
+      await seedDisplayName(supabase, data.user)
+      redirect(next)
+    }
   } else if (code) {
-    const { error } = await supabase.auth.exchangeCodeForSession(code)
-    if (!error) redirect(next)
+    const { data, error } = await supabase.auth.exchangeCodeForSession(code)
+    if (!error) {
+      await seedDisplayName(supabase, data.user)
+      redirect(next)
+    }
   }
 
   redirect(`${SIGN_IN_PATH}?error=confirm`)

@@ -119,6 +119,14 @@ export default function JobMarketPage() {
       </section>
 
       <JobTables postings={jobs.postings} sources={jobs.sources} />
+
+      {overview.footerNote ? (
+        <footer className="border-t border-[var(--panel-border)] pt-4">
+          <p className="course-measure text-xs leading-relaxed text-[var(--text-muted)]">
+            {overview.footerNote}
+          </p>
+        </footer>
+      ) : null}
     </div>
   )
 }

@@ -6,10 +6,13 @@ import { useProgress } from '@/lib/progress/store'
 import { useHydrated } from '@/lib/progress/useHydrated'
 import { dayNumber, streak, weekNumber, weekProgress } from '@/lib/progress/selectors'
 import { addDays, todayIso } from '@/lib/date'
+import { signOutAction } from '@/lib/auth/actions'
 import { SETTINGS_ITEM, isActive, parentOf } from '@/lib/nav'
 import { useUser } from '@/lib/auth/useUser'
-import { ACCOUNT_PATH } from '@/lib/auth/routes'
+import { ACCOUNT_PATH, PROFILE_PATH } from '@/lib/auth/routes'
 import { DB_CONFIGURED } from '@/lib/db/env'
+import { displayNameFor, initialsFor } from '@/lib/profile/schema'
+import { useProfile } from '@/lib/profile/useProfile'
 import Meter from './Meter'
 import NavIcon from './NavIcon'
 import ThemeToggle from './ThemeToggle'
@@ -32,6 +35,7 @@ export default function TopBar() {
   const completed = useProgress((s) => s.completed)
   const hours = useProgress((s) => s.hours)
   const { user } = useUser()
+  const { profile } = useProfile()
   const parent = parentOf(pathname)
 
   const today = todayIso()
@@ -161,20 +165,43 @@ export default function TopBar() {
               signed-out visitor (the study half, most of this app's traffic)
               sees no change whatsoever. */}
           {DB_CONFIGURED && user ? (
-            <Link
-              href={ACCOUNT_PATH}
-              aria-label="Account"
-              aria-current={isActive(pathname, ACCOUNT_PATH) ? 'page' : undefined}
-              prefetch={false}
-              data-testid="account-nav-link"
-              className={[
-                'flex min-h-11 min-w-11 items-center justify-center rounded-[var(--radius-sm)] border border-transparent transition-colors',
-                'hover:border-[var(--panel-border)] hover:bg-[var(--track)] hover:text-[var(--text)]',
-                isActive(pathname, ACCOUNT_PATH) ? 'text-[var(--accent)]' : 'text-[var(--text-muted)]',
-              ].join(' ')}
-            >
-              <NavIcon name="/account" className="h-[18px] w-[18px]" />
-            </Link>
+            <>
+              <Link
+                href={PROFILE_PATH}
+                aria-label={`Profile (${displayNameFor(profile?.displayName, user.email)})`}
+                aria-current={
+                  isActive(pathname, PROFILE_PATH) || isActive(pathname, ACCOUNT_PATH) ? 'page' : undefined
+                }
+                prefetch={false}
+                data-testid="account-nav-link"
+                className={[
+                  'flex min-h-11 min-w-11 items-center gap-2 rounded-[var(--radius-sm)] border border-transparent px-1.5 transition-colors md:px-2.5',
+                  'hover:border-[var(--panel-border)] hover:bg-[var(--track)] hover:text-[var(--text)]',
+                  isActive(pathname, PROFILE_PATH) || isActive(pathname, ACCOUNT_PATH)
+                    ? 'text-[var(--accent)]'
+                    : 'text-[var(--text-muted)]',
+                ].join(' ')}
+              >
+                <span
+                  aria-hidden="true"
+                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[var(--accent-line)] bg-[var(--accent-soft)] text-[11px] font-semibold text-[var(--accent)]"
+                >
+                  {initialsFor(profile?.displayName, user.email)}
+                </span>
+                <span className="hidden max-w-28 truncate text-xs font-medium text-[var(--text)] md:inline">
+                  {displayNameFor(profile?.displayName, user.email)}
+                </span>
+              </Link>
+              <form action={signOutAction} className="hidden md:block">
+                <button
+                  type="submit"
+                  data-testid="topbar-sign-out"
+                  className="inline-flex min-h-11 items-center rounded-[var(--radius-sm)] border border-transparent px-2.5 text-xs font-medium text-[var(--text-muted)] transition-colors hover:border-[var(--panel-border)] hover:bg-[var(--track)] hover:text-[var(--text)]"
+                >
+                  Log out
+                </button>
+              </form>
+            </>
           ) : null}
 
           {/* Settings belongs to the whole system rather than to any one app,

@@ -60,10 +60,28 @@ function articleRenderer(minHeadingDepth = 2): Marked {
   return marked
 }
 
+function wrapSections(html: string, tag: 'h2' | 'h3'): string {
+  const openRe = new RegExp(`(?=<${tag}\\b[^>]*>)`, 'i')
+  const titleRe = new RegExp(`^<${tag}\\b[^>]*>([\\s\\S]*?)<\\/${tag}>`, 'i')
+  const parts = html.split(openRe)
+  return parts
+    .map((chunk) => {
+      const m = titleRe.exec(chunk)
+      if (!m) return chunk
+      const heading = m[1].replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim().toLowerCase()
+      return `<section class="syl-sec" data-h="${escapeHtml(heading)}">${chunk}</section>`
+    })
+    .join('')
+}
+
+function wrapBlocks(blocks: CourseBlock[], tag: 'h2' | 'h3'): CourseBlock[] {
+  return blocks.map((b) => (b.kind === 'html' ? { kind: 'html', html: wrapSections(b.html, tag) } : b))
+}
+
 export function renderArticle(id: string): CourseBlock[] | null {
   const markdown = articleMarkdown(id)
   if (markdown === undefined) return null
-  return renderBlocks(markdown, articleRenderer())
+  return wrapBlocks(renderBlocks(markdown, articleRenderer()), 'h2')
 }
 
 /**
@@ -75,7 +93,7 @@ export function renderNotes(ids: string[]): { id: string; blocks: CourseBlock[] 
   const marked = articleRenderer(3)
   return ids.flatMap((id) => {
     const markdown = articleMarkdown(id)
-    return markdown === undefined ? [] : [{ id, blocks: renderBlocks(markdown, marked) }]
+    return markdown === undefined ? [] : [{ id, blocks: wrapBlocks(renderBlocks(markdown, marked), 'h3') }]
   })
 }
 

@@ -1,7 +1,8 @@
 import type { Metadata } from 'next'
+import Link from 'next/link'
 import AccountActions from '@/components/AccountActions'
 import { requireUser } from '@/lib/auth/user'
-import { ACCOUNT_PATH } from '@/lib/auth/routes'
+import { ACCOUNT_PATH, PROFILE_PATH } from '@/lib/auth/routes'
 
 export const metadata: Metadata = {
   title: 'Account | Unyfide',
@@ -24,6 +25,11 @@ export default async function AccountPage() {
         <h1>Account</h1>
         <p className="text-sm text-[var(--text-muted)]">
           Signed in as <span className="readout text-[var(--text)]">{user.email ?? user.id}</span>.
+        </p>
+        <p className="mt-1">
+          <Link href={PROFILE_PATH} prefetch={false} className="chip">
+            View profile
+          </Link>
         </p>
       </div>
 

@@ -29,6 +29,70 @@
     "label": "YouTube episodes"
    }
   ],
+  "stepperIntro": "Parts 1 to 3 are shared. Then pick a track. Tap a step to jump to it.",
+  "stepper": [
+   {
+    "id": "foundations",
+    "href": "#foundations",
+    "step": "1",
+    "title": "Foundations",
+    "subtitle": "Ch 1–4 · 248 topics",
+    "track": "core"
+   },
+   {
+    "id": "llm-core",
+    "href": "#llm-core",
+    "step": "2",
+    "title": "LLM Core",
+    "subtitle": "Ch 5–10 · 438 topics",
+    "track": "core"
+   },
+   {
+    "id": "production",
+    "href": "#production",
+    "step": "3",
+    "title": "Production",
+    "subtitle": "Ch 11–14 · 217 topics",
+    "track": "core"
+   },
+   {
+    "id": "ai-engineer",
+    "href": "#ai-engineer",
+    "step": "4A",
+    "title": "AI Engineer track",
+    "subtitle": "Ch 15–18 · 201 topics",
+    "track": "aie"
+   },
+   {
+    "id": "fde",
+    "href": "#fde",
+    "step": "4B",
+    "title": "FDE track",
+    "subtitle": "Ch 19–22 · 169 topics",
+    "track": "fde"
+   }
+  ],
+  "timelineIntro": "Tap any topic to open its article, or “Read all as notes” for a whole module. Work top to bottom. Each chapter breaks into modules (roughly one episode each) and topics. Tags show how often postings ask for the chapter.",
+  "priorityKey": [
+   {
+    "kind": "must",
+    "label": "Must-have · 70%+ of companies"
+   },
+   {
+    "kind": "plus",
+    "label": "Strong plus · 40–69%"
+   },
+   {
+    "kind": "diff",
+    "label": "Differentiator · under 40%"
+   },
+   {
+    "kind": "found",
+    "label": "Foundation · needed underneath"
+   }
+  ],
+  "levelNote": "Core asked for by most companies (the skill area appears in roughly 70%+ of the 19 companies' postings) or seen repeatedly in interview reports. Advanced asked mainly by frontier labs or specialist teams, or rare in postings and interviews (1–2 reports). Use the level filter at the top to study Core first.",
+  "footerNote": "Analysis as of 1 December 2026. Percentages come from keyword tagging of posting text; the same posting listed in several cities was counted once. Use them to set priorities, not as exact market statistics.",
   "findings": [
    {
     "figure": "84%",

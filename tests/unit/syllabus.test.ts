@@ -51,6 +51,14 @@ describe('syllabus outline', () => {
     expect(topicHref('7.3.2')).toBe('/syllabus/7/7-3-2')
   })
 
+  it('carries the overview stepper, priority key, level note, and methodology footer', () => {
+    expect(SYLLABUS.overview.stepper).toHaveLength(5)
+    expect(SYLLABUS.overview.stepper.map((s) => s.step)).toEqual(['1', '2', '3', '4A', '4B'])
+    expect(SYLLABUS.overview.priorityKey).toHaveLength(4)
+    expect(SYLLABUS.overview.levelNote).toContain('Core')
+    expect(SYLLABUS.overview.footerNote).toContain('1 December 2026')
+  })
+
   it('walks prev and next across chapter boundaries', () => {
     const lastOfOne = chapterTopics(SYLLABUS.chapters[0]).at(-1)!
     const firstOfTwo = chapterTopics(SYLLABUS.chapters[1])[0]
@@ -72,10 +80,12 @@ describe('syllabus articles and resources', () => {
     }
   })
 
-  it('renders an article to HTML with h2 sections and no raw HTML passed through', () => {
+  it('renders an article to HTML with h2 sections wrapped for quick revision and no raw HTML passed through', () => {
     const blocks = renderArticle('1.1.1')!
     const html = blocks.map((b) => (b.kind === 'html' ? b.html : '')).join('')
     expect(html).toContain('<h2 id="tl-dr"')
+    expect(html).toContain('<section class="syl-sec" data-h="tl;dr">')
+    expect(html).toContain('<section class="syl-sec" data-h="interview questions">')
     // Find an article that mentions a raw tag in prose and check it is escaped.
     const withTag = allTopics().find(({ topic }) => /<(div|span|br)\b/.test(articleMarkdown(topic.id) ?? ''))
     if (withTag) {

@@ -8,6 +8,7 @@ import { dayNumber } from '@/lib/progress/selectors'
 import { todayIso } from '@/lib/date'
 import type { DayTask } from '@/lib/content/schema'
 import Checkbox from './Checkbox'
+import LeetCodeLink from './LeetCodeLink'
 
 const MONTHS = [1, 2, 3, 4, 5, 6] as const
 
@@ -61,15 +62,38 @@ function DayRow({ dayId, dayNum, kind, tasks, isCurrent }: DayRowProps) {
         <span className="readout text-[var(--text-faint)]">{kind}</span>
       </div>
       <div>
-        {tasks.map((task) => (
-          <Checkbox
-            key={completionKey(task)}
-            itemId={completionKey(task)}
-            label={taskLabel(task)}
-            labelText={labelForTask(task.refId)}
-            meta={metaForTask(task)}
-          />
-        ))}
+        {tasks.map((task) => {
+          const id = completionKey(task)
+          const item = resolveRef(task.refId)
+          const dsa = item && 'leetcodeNumber' in item && 'url' in item ? item : null
+
+          const checkbox = (
+            <Checkbox
+              key={id}
+              itemId={id}
+              label={taskLabel(task)}
+              labelText={labelForTask(task.refId)}
+              meta={dsa ? `${task.minutes}m` : metaForTask(task)}
+            />
+          )
+
+          if (!dsa) return checkbox
+
+          return (
+            <div
+              key={id}
+              className="grid min-w-0 grid-cols-1 items-center gap-1 md:grid-cols-[1fr_auto] md:gap-3"
+            >
+              {checkbox}
+              <LeetCodeLink
+                url={dsa.url}
+                number={dsa.leetcodeNumber}
+                problemName={dsa.name}
+                className="ml-9 justify-self-start md:ml-0"
+              />
+            </div>
+          )
+        })}
       </div>
     </div>
   )

@@ -46,6 +46,14 @@ test.describe('the private half is gated', () => {
     await expect(page.getByRole('heading', { level: 1, name: 'Sign in' })).toBeVisible()
   })
 
+  test('the profile page sends a signed-out visitor to sign-in, carrying the destination', async ({
+    page,
+  }) => {
+    await page.goto('/profile')
+    await expect(page).toHaveURL(/\/sign-in\?next=%2Fprofile/)
+    await expect(page.getByRole('heading', { level: 1, name: 'Sign in' })).toBeVisible()
+  })
+
   test('the export endpoint refuses an anonymous request', async ({ request }) => {
     const response = await request.get('/api/account/export', { maxRedirects: 0 })
     // Either the proxy redirects it or the handler answers 401 — never 200.
@@ -82,6 +90,7 @@ test.describe('the sign-in page', () => {
     await page.getByRole('link', { name: 'Create one' }).click()
     await expect(page).toHaveURL(/\/sign-up$/)
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Create an account')
+    await expect(page.getByLabel('Name')).toBeVisible()
   })
 
   test('axe is clean on the form', async ({ page }) => {

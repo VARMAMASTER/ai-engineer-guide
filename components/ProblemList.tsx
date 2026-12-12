@@ -1,6 +1,7 @@
 'use client'
 
 import Checkbox from './Checkbox'
+import LeetCodeLink from './LeetCodeLink'
 import type { DsaProblem } from '@/lib/content/schema'
 
 const DIFFICULTY_COLOR: Record<DsaProblem['difficulty'], string> = {
@@ -47,16 +48,13 @@ export default function ProblemList({ problems }: { problems: DsaProblem[] }) {
                 </span>
               ))}
               {problem.core ? <span className="tag tag-accent">Core</span> : null}
-              <span className="readout shrink-0 text-[var(--text-muted)]">
-                <a
-                  href={problem.url}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="underline-offset-2 hover:text-[var(--accent)] hover:underline"
-                >
-                  LC {problem.leetcodeNumber}
-                </a>
-                <span className="text-[var(--text-faint)]"> · {problem.minutes}m</span>
+              <LeetCodeLink
+                url={problem.url}
+                number={problem.leetcodeNumber}
+                problemName={problem.name}
+              />
+              <span className="readout shrink-0 text-[var(--text-faint)]">
+                {problem.minutes}m
               </span>
             </div>
           </li>

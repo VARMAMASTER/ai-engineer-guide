@@ -125,3 +125,22 @@ test.describe('DSA pattern page', () => {
     await expect(row.getByText('Core', { exact: true })).toBeVisible()
   })
 })
+
+test.describe('LeetCode links across entry points', () => {
+  test.beforeEach(async ({ page }) => {
+    await seedDayOne(page)
+  })
+
+  test('DSA index expands to show all 150 questions with LeetCode links', async ({ page }) => {
+    await page.goto('/dsa')
+    await page.getByTestId('dsa-toggle-all').click()
+    await expect(page.getByRole('link', { name: /^LC \d+$/ })).toHaveCount(TOTAL_PROBLEMS)
+  })
+
+  test('Today renders clickable LeetCode links for day DSA tasks', async ({ page }) => {
+    await page.goto('/today')
+    const link = page.getByRole('link', { name: /^LC 217$/ })
+    await expect(link).toHaveAttribute('href', DAY_1.firstProblemUrl)
+    await expect(link).toHaveAttribute('target', '_blank')
+  })
+})

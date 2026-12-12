@@ -42,8 +42,8 @@ describe('Breadcrumb', () => {
     expect(screen.queryByRole('navigation', { name: 'Breadcrumb' })).toBeNull()
   })
 
-  it('gives Settings, Account and the kit a history Back, since they have no parent tab', () => {
-    for (const p of ['/settings', '/account', '/kit']) {
+  it('gives Settings, Account, Profile and the kit a history Back, since they have no parent tab', () => {
+    for (const p of ['/settings', '/account', '/profile', '/kit']) {
       path = p
       render(<Breadcrumb />)
       const nav = screen.getByRole('navigation', { name: 'Breadcrumb' })

@@ -1129,6 +1129,257 @@
   .course-math .katex {
     font-size: 1.05em;
   }
+
+  /* ===== syllabus HTML parity styles ======================================= */
+
+  /* 5-step overview stepper: horizontal connected dots on md+, vertical on phones. */
+  .syl-stepper {
+    position: relative;
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 0.25rem;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .syl-stepper::before {
+    content: "";
+    position: absolute;
+    left: 21px;
+    top: 22px;
+    bottom: 22px;
+    width: 2px;
+    background-color: var(--panel-border);
+  }
+
+  @media (min-width: 48rem) {
+    .syl-stepper {
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 0.5rem;
+    }
+
+    .syl-stepper::before {
+      left: 10%;
+      right: 10%;
+      top: 22px;
+      bottom: auto;
+      width: auto;
+      height: 2px;
+    }
+  }
+
+  .syl-step-dot {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    flex: none;
+    border-radius: 9999px;
+    border: 2px solid var(--panel-border);
+    background-color: var(--panel-solid);
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  .syl-step-dot[data-step-track="aie"] {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .syl-step-dot[data-step-track="fde"] {
+    border-color: var(--warning);
+    color: var(--warning);
+  }
+
+  /* Vertical timeline rail with milestone and numbered chapter nodes. */
+  .syl-timeline {
+    --syl-rail: 44px;
+    position: relative;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  @media (min-width: 48rem) {
+    .syl-timeline {
+      --syl-rail: 54px;
+    }
+  }
+
+  .syl-timeline::before {
+    content: "";
+    position: absolute;
+    left: calc(var(--syl-rail) / 2 - 1px);
+    top: 12px;
+    bottom: 12px;
+    width: 2px;
+    background-color: var(--panel-border);
+  }
+
+  .syl-timeline > li {
+    position: relative;
+    padding-left: calc(var(--syl-rail) + 12px);
+  }
+
+  .syl-mnode {
+    position: absolute;
+    left: 0;
+    top: 0;
+    display: grid;
+    place-items: center;
+    width: var(--syl-rail);
+    height: var(--syl-rail);
+    border-radius: var(--radius);
+    border: 1px solid var(--panel-border);
+    background-color: var(--panel-solid);
+    font-family: var(--font-display);
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--text);
+    box-shadow: 0 0 0 6px var(--ground);
+  }
+
+  .syl-mnode[data-step-track="aie"] {
+    border-color: var(--accent-line);
+    background-color: var(--accent-soft);
+    color: var(--accent);
+  }
+
+  .syl-mnode[data-step-track="fde"] {
+    border-color: var(--warning);
+    color: var(--warning);
+  }
+
+  .syl-cnode {
+    position: absolute;
+    left: calc(var(--syl-rail) / 2 - 17px);
+    top: 16px;
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 9999px;
+    border: 2px solid var(--panel-border);
+    background-color: var(--panel-solid);
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--text-muted);
+    box-shadow: 0 0 0 5px var(--ground);
+  }
+
+  .syl-ch-aie {
+    border-left: 3px solid var(--accent);
+  }
+
+  .syl-ch-fde {
+    border-left: 3px solid var(--warning);
+  }
+
+  .syl-cnode-aie {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .syl-cnode-fde {
+    border-color: var(--warning);
+    color: var(--warning);
+  }
+
+  /* Horizontal timeline for Interview loop & YouTube plan on md+. */
+  .syl-htl {
+    position: relative;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-auto-flow: row;
+    gap: 0.75rem;
+  }
+
+  .syl-htl::before {
+    content: "";
+    position: absolute;
+    left: 17px;
+    top: 18px;
+    bottom: 18px;
+    width: 2px;
+    background-color: var(--panel-border);
+  }
+
+  @media (min-width: 48rem) {
+    .syl-htl {
+      grid-auto-flow: column;
+      grid-auto-columns: minmax(0, 1fr);
+      gap: 0.75rem;
+    }
+
+    .syl-htl::before {
+      left: 18px;
+      right: 18px;
+      top: 17px;
+      bottom: auto;
+      width: auto;
+      height: 2px;
+    }
+  }
+
+  .syl-hdot {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    flex: none;
+    border-radius: 9999px;
+    border: 2px solid var(--accent-line);
+    background-color: var(--panel-solid);
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--accent);
+    box-shadow: 0 0 0 4px var(--ground);
+  }
+
+  /* Topic article section callouts & Quick Revision filter. */
+  .course-prose .syl-sec[data-h="tl;dr"] {
+    margin-block: 0.75rem 1.25rem;
+    padding: 0.875rem 1rem;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--panel-border);
+    border-inline-start: 3px solid var(--positive);
+    background-color: var(--panel-solid);
+  }
+
+  .course-prose .syl-sec[data-h="tl;dr"] > :first-child {
+    margin-top: 0;
+    color: var(--positive);
+    font-size: 0.75rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .course-prose .syl-sec[data-h="interview questions"] {
+    margin-top: 1.5rem;
+    padding: 0.875rem 1rem;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--panel-border);
+    background-color: var(--panel-solid);
+  }
+
+  .course-prose .syl-sec[data-h="interview questions"] > :first-child {
+    margin-top: 0;
+  }
+
+  .quick-rev .syl-sec:not([data-h="tl;dr"]):not([data-h="key points"]):not([data-h="interview questions"]) {
+    display: none;
+  }
 }
 
 /* ===== blur budget ======================================================= */

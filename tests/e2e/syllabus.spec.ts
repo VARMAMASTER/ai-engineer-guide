@@ -125,4 +125,55 @@ test.describe('syllabus', () => {
     await page.getByRole('searchbox').fill('Palantir')
     await expect(count).not.toHaveText(/^129 of/)
   })
+
+  test('timeline renders 5-step overview, expands modules, searches, and opens topic drawer', async ({
+    page,
+  }) => {
+    await page.goto('/syllabus')
+    await expect(page.getByRole('heading', { name: 'The path at a glance' })).toBeVisible()
+    await expect(page.locator('.syl-stepper > li')).toHaveCount(5)
+
+    // Expand chapter 1 inline and open topic 1.1.1 in the reading drawer.
+    await page.getByTestId('chapter-toggle-1').click()
+    const topicBtn = page.locator('[data-topic="1.1.1"] button')
+    await expect(topicBtn).toBeVisible()
+    await topicBtn.click()
+
+    const dialog = page.getByRole('dialog')
+    await expect(dialog).toBeVisible()
+    await expect(dialog.getByRole('heading', { name: 'TL;DR' })).toBeVisible()
+
+    // Quick revision inside the drawer hides non-essential sections.
+    const drawerRev = dialog.getByTestId('drawer-quick-rev')
+    await drawerRev.click()
+    await expect(drawerRev).toHaveAttribute('aria-pressed', 'true')
+    await expect(
+      dialog.locator('.quick-rev .syl-sec:not([data-h="tl;dr"]):not([data-h="key points"]):not([data-h="interview questions"])').first(),
+    ).toBeHidden()
+    await drawerRev.click()
+    await expect(drawerRev).toHaveAttribute('aria-pressed', 'false')
+
+    await dialog.getByRole('button', { name: 'Close' }).click()
+    await expect(dialog).toHaveCount(0)
+
+    // Searching by topic ID narrows out unrelated chapters and auto-expands matches.
+    await page.getByRole('searchbox', { name: 'Search syllabus topics' }).fill('7.1.1')
+    await expect(page.locator('[data-chapter="1"]')).toHaveCount(0)
+    await expect(page.locator('[data-chapter="7"]')).toBeVisible()
+    await expect(page.locator('[data-topic="7.1.1"]')).toBeVisible()
+  })
+
+  test('quick revision toggles cleanly on a topic page', async ({ page }) => {
+    await page.goto('/syllabus/7/7-1-1')
+    const toggle = page.getByTestId('quick-rev-toggle')
+    await expect(toggle).toHaveAttribute('aria-pressed', 'false')
+    await toggle.click()
+    await expect(toggle).toHaveAttribute('aria-pressed', 'true')
+    await expect(page.getByRole('heading', { name: 'TL;DR', level: 2 })).toBeVisible()
+    await expect(
+      page.locator('.quick-rev .syl-sec:not([data-h="tl;dr"]):not([data-h="key points"]):not([data-h="interview questions"])').first(),
+    ).toBeHidden()
+    await toggle.click()
+    await expect(toggle).toHaveAttribute('aria-pressed', 'false')
+  })
 })

@@ -3,6 +3,9 @@
 import { useMemo, useState } from 'react'
 import Link from 'next/link'
 import Meter from './Meter'
+import ProblemList from './ProblemList'
+import Button from './ui/Button'
+import Input from './ui/Input'
 import { content } from '@/lib/content/index'
 import { slugOf } from '@/lib/content/ids'
 import { useProgress } from '@/lib/progress/store'
@@ -33,6 +36,8 @@ function matchesFilter(problem: DsaProblem, filter: Filter): boolean {
  */
 export default function DsaIndex() {
   const [filter, setFilter] = useState<Filter>('all')
+  const [showAll, setShowAll] = useState(false)
+  const [query, setQuery] = useState('')
   const hydrated = useHydrated()
   const completed = useProgress((s) => s.completed)
 
@@ -41,10 +46,24 @@ export default function DsaIndex() {
     [],
   )
 
-  const filteredTotal = useMemo(
-    () => content.dsaProblems.filter((p) => matchesFilter(p, filter)).length,
+  const filteredProblems = useMemo(
+    () => content.dsaProblems.filter((p) => matchesFilter(p, filter)),
     [filter],
   )
+  const filteredTotal = filteredProblems.length
+
+  const q = query.trim().toLowerCase()
+  const searchedProblems = useMemo(() => {
+    if (!q) return filteredProblems
+    return filteredProblems.filter(
+      (p) =>
+        p.name.toLowerCase().includes(q) ||
+        String(p.leetcodeNumber).includes(q) ||
+        `lc ${p.leetcodeNumber}`.includes(q),
+    )
+  }, [filteredProblems, q])
+
+  const listOpen = showAll || q.length > 0
 
   return (
     <div className="flex flex-col gap-6">
@@ -106,6 +125,51 @@ export default function DsaIndex() {
           )
         })}
       </div>
+
+      <section aria-labelledby="dsa-all-list" className="flex min-w-0 flex-col gap-3 border-t border-[var(--panel-border)] pt-6">
+        <div className="flex min-w-0 flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 id="dsa-all-list">All questions &amp; LeetCode links</h2>
+            <p className="text-sm text-[var(--text-muted)]">
+              Open any problem directly on LeetCode without switching pages.
+            </p>
+          </div>
+          <Button
+            variant="quiet"
+            aria-expanded={listOpen}
+            onClick={() => setShowAll((v) => !v)}
+            data-testid="dsa-toggle-all"
+          >
+            {listOpen ? 'Hide list' : `Show ${filteredTotal} questions`}
+          </Button>
+        </div>
+
+        <div className="flex min-w-0 items-center gap-2">
+          <Input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search by question name or LeetCode number (e.g. 217, Two Sum)..."
+            aria-label="Search DSA questions"
+            className="min-w-0 flex-1"
+          />
+          {q ? (
+            <Button variant="quiet" onClick={() => setQuery('')}>
+              Clear
+            </Button>
+          ) : null}
+        </div>
+
+        {listOpen ? (
+          searchedProblems.length === 0 ? (
+            <p className="panel p-4 text-sm text-[var(--text-muted)]">
+              No DSA questions match &ldquo;{query.trim()}&rdquo;.
+            </p>
+          ) : (
+            <ProblemList problems={searchedProblems} />
+          )
+        ) : null}
+      </section>
     </div>
   )
 }

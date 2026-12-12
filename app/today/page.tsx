@@ -1,3 +1,4 @@
+import TodayAccountBar from '@/components/TodayAccountBar'
 import TodayBrief from '@/components/agent/TodayBrief'
 import TodayTasks from '@/components/TodayTasks'
 import { ContinueSyllabus, type TopicStub } from '@/components/syllabus/SyllabusLinks'
@@ -29,6 +30,7 @@ export default function TodayPage() {
 
   return (
     <div className="flex flex-col gap-6">
+      <TodayAccountBar />
       <TodayBrief />
       <TodayTasks />
       <ContinueSyllabus topics={topics} chapters={chapters} />

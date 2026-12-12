@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import Checkbox from '@/components/Checkbox'
 import CourseProse from '@/components/CourseProse'
+import { QuickRevisionScope } from '@/components/syllabus/QuickRevisionProse'
 import { TopicMeter } from '@/components/syllabus/progress'
 import Card from '@/components/ui/Card'
 import Panel from '@/components/ui/Panel'
@@ -93,28 +94,30 @@ export default async function ModuleNotesPage({ params }: { params: Promise<{ ch
         </ol>
       </Panel>
 
-      {notes.map(({ id, blocks }) => {
-        const topic = mod.topics.find((t) => t.id === id)!
-        return (
-          <section
-            key={id}
-            id={`t-${topicSlug(id)}`}
-            className="flex min-w-0 scroll-mt-24 flex-col gap-3 border-t border-[var(--panel-border)] pt-6"
-          >
-            <h2 className="course-measure flex min-w-0 flex-wrap items-baseline gap-x-2.5 gap-y-1">
-              <span className="readout shrink-0 text-[var(--accent)]">{id}</span>
-              <Link href={topicHref(id)} className="inline-flex min-h-11 min-w-0 items-center hover:text-[var(--accent)]">
-                {topic.title}
-              </Link>
-              {topic.level === 'adv' ? <Tag variant="outline">{LEVEL_LABEL.adv}</Tag> : null}
-            </h2>
-            <CourseProse blocks={blocks} className="course-measure" />
-            <div className="course-measure mt-2 border-t border-[var(--panel-border)] pt-1">
-              <Checkbox itemId={topicItemId(id)} label={`Mark ${id} as done`} labelText={`Mark ${id} ${topic.title} as done`} />
-            </div>
-          </section>
-        )
-      })}
+      <QuickRevisionScope>
+        {notes.map(({ id, blocks }) => {
+          const topic = mod.topics.find((t) => t.id === id)!
+          return (
+            <section
+              key={id}
+              id={`t-${topicSlug(id)}`}
+              className="flex min-w-0 scroll-mt-24 flex-col gap-3 border-t border-[var(--panel-border)] pt-6"
+            >
+              <h2 className="course-measure flex min-w-0 flex-wrap items-baseline gap-x-2.5 gap-y-1">
+                <span className="readout shrink-0 text-[var(--accent)]">{id}</span>
+                <Link href={topicHref(id)} className="inline-flex min-h-11 min-w-0 items-center hover:text-[var(--accent)]">
+                  {topic.title}
+                </Link>
+                {topic.level === 'adv' ? <Tag variant="outline">{LEVEL_LABEL.adv}</Tag> : null}
+              </h2>
+              <CourseProse blocks={blocks} className="course-measure" />
+              <div className="course-measure mt-2 border-t border-[var(--panel-border)] pt-1">
+                <Checkbox itemId={topicItemId(id)} label={`Mark ${id} as done`} labelText={`Mark ${id} ${topic.title} as done`} />
+              </div>
+            </section>
+          )
+        })}
+      </QuickRevisionScope>
 
       <nav aria-label="Modules" className="grid min-w-0 gap-3 md:grid-cols-2">
         {prev ? (

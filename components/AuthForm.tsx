@@ -35,6 +35,18 @@ export default function AuthForm({ mode, next }: AuthFormProps) {
     <form action={formAction} className="panel flex flex-col gap-4 p-5">
       <input type="hidden" name="next" value={next} />
 
+      {!signingIn ? (
+        <Field label="Name" hint="Shown in the top bar and on your profile.">
+          <Input
+            type="text"
+            name="displayName"
+            autoComplete="name"
+            maxLength={80}
+            placeholder="Your name"
+          />
+        </Field>
+      ) : null}
+
       <Field label="Email">
         <Input
           type="email"

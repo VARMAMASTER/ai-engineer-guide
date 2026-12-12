@@ -5,7 +5,7 @@ import { usePathname, useRouter } from 'next/navigation'
 import { NAV_DESTINATIONS, trailFor } from '@/lib/nav'
 
 /** Pages with no place in a workspace that still deserve a way back. */
-const STANDALONE = ['/settings', '/account', '/kit']
+const STANDALONE = ['/settings', '/account', '/profile', '/kit']
 
 function Chevron() {
   return (

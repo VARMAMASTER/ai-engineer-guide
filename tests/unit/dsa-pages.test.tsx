@@ -30,6 +30,16 @@ describe('DSA index', () => {
     const metaCount = dsaProblems.filter((p) => p.companies.includes('meta')).length
     expect(screen.getByText(new RegExp(`${metaCount} problems`, 'i'))).toBeDefined()
   })
+
+  it('can expand all 150 questions with LeetCode links', async () => {
+    const { container } = render(<DsaIndex />)
+    await userEvent.click(screen.getByTestId('dsa-toggle-all'))
+    const links = container.querySelectorAll('a[href^="https://leetcode.com/problems/"]')
+    expect(links).toHaveLength(150)
+    await userEvent.type(screen.getByRole('searchbox', { name: 'Search DSA questions' }), 'Contains Duplicate')
+    const lc217 = screen.getByRole('link', { name: /^LC 217$/ })
+    expect(lc217.getAttribute('href')).toBe('https://leetcode.com/problems/contains-duplicate/')
+  })
 })
 
 describe('ProblemList', () => {

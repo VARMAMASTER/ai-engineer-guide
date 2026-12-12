@@ -12,8 +12,9 @@ import {
   tasksForDay,
 } from '@/lib/progress/selectors'
 import type { Track } from '@/lib/progress/selectors'
-import { labelForTask, completionKey, content } from '@/lib/content/index'
+import { labelForTask, completionKey, content, resolveRef } from '@/lib/content/index'
 import type { DayTask } from '@/lib/content/schema'
+import LeetCodeLink from './LeetCodeLink'
 import { addDays, todayIso } from '@/lib/date'
 import Checkbox from './Checkbox'
 import Meter from './Meter'
@@ -180,7 +181,11 @@ export default function TodayTasks() {
                 {tasks.map((task) => {
                   const id = completionKey(task)
                   const label = labelForTask(task.refId)
-                  return (
+                  const item = resolveRef(task.refId)
+                  const dsa =
+                    item && 'leetcodeNumber' in item && 'url' in item ? item : null
+
+                  const checkbox = (
                     <Checkbox
                       key={id}
                       itemId={id}
@@ -197,6 +202,23 @@ export default function TodayTasks() {
                       }
                       meta={`${task.minutes}m`}
                     />
+                  )
+
+                  if (!dsa) return checkbox
+
+                  return (
+                    <div
+                      key={id}
+                      className="grid min-w-0 grid-cols-1 items-center gap-1 md:grid-cols-[1fr_auto] md:gap-3"
+                    >
+                      {checkbox}
+                      <LeetCodeLink
+                        url={dsa.url}
+                        number={dsa.leetcodeNumber}
+                        problemName={dsa.name}
+                        className="ml-9 justify-self-start md:ml-0"
+                      />
+                    </div>
                   )
                 })}
               </section>

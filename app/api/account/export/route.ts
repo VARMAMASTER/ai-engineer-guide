@@ -15,7 +15,12 @@ import { getCurrentUser } from '@/lib/auth/user'
  * that silently omits a table is worse than no export.
  */
 const SOURCES = [
-  { table: 'learn_profile', columns: 'start_date, theme, progress_imported_at, created_at' },
+  {
+    table: 'learn_profile',
+    columns:
+      'display_name, target_role, bio, github_url, linkedin_url, website_url, start_date, theme, progress_imported_at, created_at',
+  },
+  { table: 'resume_question_bank', columns: 'bank, updated_at' },
   { table: 'learn_completion', columns: 'item_id, completed_on' },
   { table: 'learn_revision', columns: 'card_id, rating, rated_at' },
   { table: 'learn_hours', columns: 'day, hours' },

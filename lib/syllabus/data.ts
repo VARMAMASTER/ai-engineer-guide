@@ -56,12 +56,32 @@ export interface Bar {
   values: string[]
 }
 
+export interface StepperItem {
+  id: string
+  href: string
+  step: string
+  title: string
+  subtitle: string
+  track: Track
+}
+
+export interface PriorityKeyItem {
+  kind: 'must' | 'plus' | 'diff' | 'found'
+  label: string
+}
+
 export interface Syllabus {
   overview: {
     eyebrow: string
     title: string
     lede: string
     stats: { figure: string; label: string }[]
+    stepperIntro: string
+    stepper: StepperItem[]
+    timelineIntro: string
+    priorityKey: PriorityKeyItem[]
+    levelNote: string
+    footerNote: string
     findings: { figure: string; text: string }[]
     skills: { intro: string; legend: string[]; rows: Bar[]; note: string }
     interviews: { intro: string; loops: { title: string; track: Track; rows: Bar[] }[]; note: string }

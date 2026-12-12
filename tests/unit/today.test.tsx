@@ -17,11 +17,13 @@ describe('Today', () => {
     expect(screen.getByText(/set your start date/i)).toBeDefined()
   })
 
-  it('renders day 1 tasks when the start date is today', async () => {
+  it('renders day 1 tasks with LeetCode links when the start date is today', async () => {
     useProgress.getState().setStartDate(todayIso())
     render(<TodayTasks />)
     expect(await screen.findByText(/day 1 of 180/i)).toBeDefined()
     expect(screen.getByText(/Contains Duplicate/)).toBeDefined()
+    const link = screen.getByRole('link', { name: /^LC 217$/ })
+    expect(link.getAttribute('href')).toBe('https://leetcode.com/problems/contains-duplicate/')
   })
 
   it('checking a task updates the store', async () => {

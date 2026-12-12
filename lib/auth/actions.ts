@@ -8,7 +8,7 @@ import { createAdminClient } from '@/lib/db/admin'
 import { DB_CONFIGURED } from '@/lib/db/env'
 import { getCurrentUser } from './user'
 import { MIN_PASSWORD, type AuthFormState } from './form'
-import { ACCOUNT_PATH, safeNext } from './routes'
+import { PROFILE_PATH, safeNext } from './routes'
 
 /**
  * Email sign-in, sign-up, sign-out and account deletion. Deliberately small.
@@ -33,7 +33,7 @@ export async function signInAction(
   if (error) return { error: error.message, notice: null }
 
   revalidatePath('/', 'layout')
-  redirect(safeNext(str(formData.get('next')), ACCOUNT_PATH))
+  redirect(safeNext(str(formData.get('next')), PROFILE_PATH))
 }
 
 export async function signUpAction(
@@ -42,6 +42,7 @@ export async function signUpAction(
 ): Promise<AuthFormState> {
   if (!DB_CONFIGURED) return unavailable()
 
+  const displayName = str(formData.get('displayName')).trim().slice(0, 80)
   const email = str(formData.get('email'))
   const password = str(formData.get('password'))
   if (!email || !password) return { error: 'Enter an email and a password.', notice: null }
@@ -53,9 +54,19 @@ export async function signUpAction(
   const { data, error } = await supabase.auth.signUp({
     email,
     password,
-    options: { emailRedirectTo: `${await siteOrigin()}/auth/confirm` },
+    options: {
+      emailRedirectTo: `${await siteOrigin()}/auth/confirm`,
+      ...(displayName ? { data: { display_name: displayName } } : {}),
+    },
   })
   if (error) return { error: error.message, notice: null }
+
+  if (data.session && data.user && displayName) {
+    await supabase.from('learn_profile').upsert(
+      { user_id: data.user.id, display_name: displayName, updated_at: new Date().toISOString() },
+      { onConflict: 'user_id' },
+    )
+  }
 
   // With email confirmation on, signUp returns a user but no session. Saying so
   // beats a silent redirect to a page that then bounces straight back here.
@@ -64,7 +75,7 @@ export async function signUpAction(
   }
 
   revalidatePath('/', 'layout')
-  redirect(safeNext(str(formData.get('next')), ACCOUNT_PATH))
+  redirect(safeNext(str(formData.get('next')), PROFILE_PATH))
 }
 
 /**

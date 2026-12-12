@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import Checkbox from '@/components/Checkbox'
-import CourseProse from '@/components/CourseProse'
+import QuickRevisionProse from '@/components/syllabus/QuickRevisionProse'
 import DoneAndNext from '@/components/syllabus/DoneAndNext'
 import Card from '@/components/ui/Card'
 import Panel from '@/components/ui/Panel'
@@ -110,7 +110,7 @@ export default async function TopicPage({ params }: { params: Promise<{ chapter:
         </div>
       </Panel>
 
-      <CourseProse blocks={blocks} className="course-measure" />
+      <QuickRevisionProse blocks={blocks} className="course-measure" />
 
       {own.length + module.length > 0 ? (
         <section aria-labelledby="resources" className="flex min-w-0 flex-col gap-3 border-t border-[var(--panel-border)] pt-6">

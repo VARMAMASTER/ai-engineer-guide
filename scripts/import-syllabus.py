@@ -130,11 +130,35 @@ def parse_overview(soup: BeautifulSoup) -> dict:
                 'rows': parse_bars(chart),
             }
         )
+    ov = soup.find('h2', id='ov').find_parent('section')
+    sy = soup.find('h2', id='sy').find_parent('section')
+    stepper = [
+        {
+            'id': li.find('a')['href'].lstrip('#'),
+            'href': li.find('a')['href'],
+            'step': text(li.select_one('.dot')),
+            'title': text(li.select_one('.sttext b')),
+            'subtitle': text(li.select_one('.sttext small')),
+            'track': track_of(li),
+        }
+        for li in ov.select('.stepper li')
+    ]
+    priority_key = []
+    for b in sy.select('.key .badge'):
+        cls = [c for c in b.get('class', []) if c in ('must', 'plus', 'diff', 'found')]
+        priority_key.append({'kind': cls[0] if cls else 'found', 'label': text(b)})
+    footer_el = soup.find('footer')
     return {
         'title': text(hero.find('h1')),
         'eyebrow': text(hero.select_one('.eyebrow')),
         'lede': text(hero.select_one('p.lead')),
         'stats': [{'figure': text(s.find('b')), 'label': text(s.find('span'))} for s in hero.select('.stat')],
+        'stepperIntro': text(ov.select_one('.shead p')),
+        'stepper': stepper,
+        'timelineIntro': text(sy.select_one('.shead p')),
+        'priorityKey': priority_key,
+        'levelNote': text(sy.select_one('.lvnote')),
+        'footerNote': text(footer_el) if footer_el else '',
         'findings': findings,
         'skills': {
             'intro': text(sk.select_one('.shead p')),
@@ -229,27 +253,36 @@ def parse_question_bank(soup: BeautifulSoup) -> dict:
     for d in sec.select('details.qsec'):
         title = text(d.select_one('.qst'))
         body = d.select_one('.qbody')
-        intro = text(body.find('p', class_='qp', recursive=False))
-        group: dict = {'title': title, 'intro': intro}
+        intros = [text(p) for p in body.find_all('p', class_='qp', recursive=False) if text(p)]
+        group: dict = {'title': title, 'intro': intros[0] if intros else '', 'intros': intros}
         if d.select('li.q'):
-            group['questions'] = [
-                {
-                    'q': text(q.select_one('.qt')).strip('"“”'),
-                    'likelihood': q.get('data-lk'),
-                    'round': q.get('data-rd'),
-                    'notes': [
-                        {'label': text(m.find('span')), 'text': text(m).removeprefix(text(m.find('span'))).strip()}
-                        for m in q.select('.qm')
-                    ],
-                }
-                for q in d.select('li.q')
-            ]
+            questions = []
+            section: str | None = None
+            for child in body.find_all(recursive=False):
+                cls = child.get('class', [])
+                if child.name == 'h4' and 'qsub' in cls:
+                    section = text(child)
+                elif child.name == 'ul' and 'qlist' in cls:
+                    for q in child.select('li.q'):
+                        item = {
+                            'q': text(q.select_one('.qt')).strip('"“”'),
+                            'likelihood': q.get('data-lk'),
+                            'round': q.get('data-rd'),
+                            'notes': [
+                                {'label': text(m.find('span')), 'text': text(m).removeprefix(text(m.find('span'))).strip()}
+                                for m in q.select('.qm')
+                            ],
+                        }
+                        if section:
+                            item['section'] = section
+                        questions.append(item)
+            group['questions'] = questions
         elif body.select_one('ol.qol'):
             group['list'] = [text(li) for li in body.select('ol.qol li')]
         elif body.select_one('ul.qcheck'):
             group['checklist'] = [text(li) for li in body.select('ul.qcheck li')]
         else:
-            # "How to use this": a table of rounds and a legend.
+            # "How to use this": a table of rounds, likelihood legend, and practice advice.
             group['table'] = [[text(c) for c in tr.find_all(['th', 'td'])] for tr in body.select('table tr')]
             group['legend'] = [text(li) for li in body.select('ul li')]
         groups.append(group)
