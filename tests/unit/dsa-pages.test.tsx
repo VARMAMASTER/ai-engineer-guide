@@ -64,4 +64,26 @@ describe('ProblemList', () => {
     expect(new Set(names).size).toBe(problems.length)
     expect(names).toContain('3Sum')
   })
+
+  it('reveals signal, algorithmic approach, complexity, Python solution, and follow-ups', async () => {
+    const problems = dsaProblems.filter((p) => p.patternId === 'dsap-arrays-hashing').slice(0, 2)
+    render(<ProblemList problems={problems} />)
+
+    expect(screen.queryByTestId(`dsa-approach-${problems[0].id}`)).toBeNull()
+    const toggleBtns = screen.getAllByRole('button', { name: /Approach/ })
+    await userEvent.click(toggleBtns[0])
+
+    const panel = screen.getByTestId(`dsa-approach-${problems[0].id}`)
+    expect(panel.textContent).toContain('Pattern signal')
+    expect(panel.textContent).toContain('Algorithmic approach')
+    expect(panel.textContent).toContain('Time complexity')
+    expect(panel.textContent).toContain('Python solution')
+    expect(panel.textContent).toContain('Interview follow-ups')
+
+    // Toggling the approach panel must not check the completion checkbox.
+    expect(Object.keys(useProgress.getState().completed)).toHaveLength(0)
+
+    await userEvent.click(screen.getByTestId('dsa-reveal-all'))
+    expect(screen.getByTestId(`dsa-approach-${problems[1].id}`)).toBeDefined()
+  })
 })

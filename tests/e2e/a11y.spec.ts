@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
-import { seedDayOne, type ThemeChoice } from './helpers'
+import { seedDayOne, waitForToday, type ThemeChoice } from './helpers'
 
 const PAGES = [
   { name: 'Today', url: '/today' },
@@ -181,6 +181,7 @@ for (const { name, url } of [
   test(`keyboard-only traversal reaches every control on ${name}`, async ({ page }) => {
     await seedDayOne(page)
     await page.goto(url)
+    if (url === '/today') await waitForToday(page)
     await expect(page.locator('h1')).toBeVisible()
 
     const expected = await visibleControls(page)

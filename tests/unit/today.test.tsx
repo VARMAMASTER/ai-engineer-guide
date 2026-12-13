@@ -17,13 +17,19 @@ describe('Today', () => {
     expect(screen.getByText(/set your start date/i)).toBeDefined()
   })
 
-  it('renders day 1 tasks with LeetCode links when the start date is today', async () => {
+  it('renders day 1 tasks with LeetCode links and expandable algorithmic approach', async () => {
     useProgress.getState().setStartDate(todayIso())
     render(<TodayTasks />)
     expect(await screen.findByText(/day 1 of 180/i)).toBeDefined()
     expect(screen.getByText(/Contains Duplicate/)).toBeDefined()
     const link = screen.getByRole('link', { name: /^LC 217$/ })
     expect(link.getAttribute('href')).toBe('https://leetcode.com/problems/contains-duplicate/')
+
+    const approachBtn = screen.getAllByRole('button', { name: /Approach/ })[0]
+    await userEvent.click(approachBtn)
+    const panel = screen.getByTestId('dsa-approach-dsa-217-contains-duplicate')
+    expect(panel.textContent).toContain('Algorithmic approach')
+    expect(panel.textContent).toContain('def contains_duplicate')
   })
 
   it('checking a task updates the store', async () => {

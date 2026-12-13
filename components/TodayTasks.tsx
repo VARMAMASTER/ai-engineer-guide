@@ -14,7 +14,7 @@ import {
 import type { Track } from '@/lib/progress/selectors'
 import { labelForTask, completionKey, content, resolveRef } from '@/lib/content/index'
 import type { DayTask } from '@/lib/content/schema'
-import LeetCodeLink from './LeetCodeLink'
+import DsaTaskRow from './DsaTaskRow'
 import { addDays, todayIso } from '@/lib/date'
 import Checkbox from './Checkbox'
 import Meter from './Meter'
@@ -206,20 +206,7 @@ export default function TodayTasks() {
 
                   if (!dsa) return checkbox
 
-                  return (
-                    <div
-                      key={id}
-                      className="grid min-w-0 grid-cols-1 items-center gap-1 md:grid-cols-[1fr_auto] md:gap-3"
-                    >
-                      {checkbox}
-                      <LeetCodeLink
-                        url={dsa.url}
-                        number={dsa.leetcodeNumber}
-                        problemName={dsa.name}
-                        className="ml-9 justify-self-start md:ml-0"
-                      />
-                    </div>
-                  )
+                  return <DsaTaskRow key={id} checkbox={checkbox} problem={dsa} />
                 })}
               </section>
             ))

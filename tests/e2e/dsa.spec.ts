@@ -137,10 +137,27 @@ test.describe('LeetCode links across entry points', () => {
     await expect(page.getByRole('link', { name: /^LC \d+$/ })).toHaveCount(TOTAL_PROBLEMS)
   })
 
-  test('Today renders clickable LeetCode links for day DSA tasks', async ({ page }) => {
+  test('Today renders clickable LeetCode links and expandable approach for day DSA tasks', async ({
+    page,
+  }) => {
     await page.goto('/today')
     const link = page.getByRole('link', { name: /^LC 217$/ })
     await expect(link).toHaveAttribute('href', DAY_1.firstProblemUrl)
     await expect(link).toHaveAttribute('target', '_blank')
+
+    await page.getByRole('button', { name: /Approach/ }).first().click()
+    await expect(page.getByTestId(`dsa-approach-${DAY_1.firstProblemId}`)).toBeVisible()
+  })
+
+  test('DSA pattern page reveals algorithmic approach, complexity, and Python solution', async ({
+    page,
+  }) => {
+    await page.goto(DAY_1.patternPage)
+    const row = page.locator('li', { has: page.locator(`label[data-item-id="${DAY_1.firstProblemId}"]`) })
+    await row.getByRole('button', { name: /Approach/ }).click()
+    const panel = row.getByTestId(`dsa-approach-${DAY_1.firstProblemId}`)
+    await expect(panel).toBeVisible()
+    await expect(panel).toContainText('Algorithmic approach')
+    await expect(panel).toContainText('def contains_duplicate')
   })
 })

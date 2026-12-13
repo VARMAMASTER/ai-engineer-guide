@@ -8,7 +8,7 @@ import { dayNumber } from '@/lib/progress/selectors'
 import { todayIso } from '@/lib/date'
 import type { DayTask } from '@/lib/content/schema'
 import Checkbox from './Checkbox'
-import LeetCodeLink from './LeetCodeLink'
+import DsaTaskRow from './DsaTaskRow'
 
 const MONTHS = [1, 2, 3, 4, 5, 6] as const
 
@@ -79,20 +79,7 @@ function DayRow({ dayId, dayNum, kind, tasks, isCurrent }: DayRowProps) {
 
           if (!dsa) return checkbox
 
-          return (
-            <div
-              key={id}
-              className="grid min-w-0 grid-cols-1 items-center gap-1 md:grid-cols-[1fr_auto] md:gap-3"
-            >
-              {checkbox}
-              <LeetCodeLink
-                url={dsa.url}
-                number={dsa.leetcodeNumber}
-                problemName={dsa.name}
-                className="ml-9 justify-self-start md:ml-0"
-              />
-            </div>
-          )
+          return <DsaTaskRow key={id} checkbox={checkbox} problem={dsa} />
         })}
       </div>
     </div>
