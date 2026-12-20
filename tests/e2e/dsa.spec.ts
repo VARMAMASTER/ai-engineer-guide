@@ -1,9 +1,9 @@
 import { expect, test, type Page } from '@playwright/test'
 import { DAY_1, seedDayOne } from './helpers'
 
-const TOTAL_PROBLEMS = 150
+const TOTAL_PROBLEMS = 170
 const CORE_PROBLEMS = 75
-const ARRAYS_HASHING_COUNT = 9
+const ARRAYS_HASHING_COUNT = 13
 
 /** The "N problems" summary line above the grid. */
 async function filteredTotal(page: Page): Promise<number> {

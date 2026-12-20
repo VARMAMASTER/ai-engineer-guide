@@ -25,6 +25,7 @@
  * schemas and inferred types live here.
  */
 import { z } from 'zod'
+import { extractedAiSystemDesignQuestions } from './ai-system-design-guide-extract'
 
 /** A recurring AI-infrastructure shape, and the trade-offs it forces. */
 export const aiSdPatternSchema = z.object({
@@ -3125,4 +3126,5 @@ export const aiSdQuestions: AiSdQuestion[] = [
   ...multimodalQuestions,
   ...trainingQuestions,
   ...productQuestions,
+  ...extractedAiSystemDesignQuestions,
 ]

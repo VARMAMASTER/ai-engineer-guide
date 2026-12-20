@@ -168,7 +168,7 @@ export function validate(c: ValidatableContent): string[] {
 
   // 5. Bank sizes. Only enforced once the bank is being populated.
   if (c.dsaProblems.length > 0) {
-    if (c.dsaProblems.length !== 150) errors.push(`dsa bank has ${c.dsaProblems.length} problems, expected 150`)
+    if (c.dsaProblems.length !== 170) errors.push(`dsa bank has ${c.dsaProblems.length} problems, expected 170`)
     const core = c.dsaProblems.filter((p) => p.core).length
     if (core !== 75) errors.push(`dsa bank has ${core} core problems, expected 75`)
   }

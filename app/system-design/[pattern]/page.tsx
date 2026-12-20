@@ -7,11 +7,18 @@ import QuestionFramework from '@/components/QuestionFramework'
 function resolvePattern(slug: string) {
   const generalId = idFromSlug('sdp', slug)
   const mlId = idFromSlug('mlp', slug)
-  return content.sdPatterns.find((p) => p.id === generalId || p.id === mlId)
+  const aiId = `aisdp-${slug}`
+  return (
+    content.sdPatterns.find((p) => p.id === generalId || p.id === mlId) ??
+    content.aiSdPatterns.find((p) => p.id === aiId)
+  )
 }
 
 export async function generateStaticParams() {
-  return content.sdPatterns.map((p) => ({ pattern: slugOf(p.id) }))
+  return [
+    ...content.sdPatterns.map((p) => ({ pattern: slugOf(p.id) })),
+    ...content.aiSdPatterns.map((p) => ({ pattern: slugOf(p.id) })),
+  ]
 }
 
 export async function generateMetadata({
@@ -30,14 +37,23 @@ export default async function SystemDesignPatternPage({
   const pattern = resolvePattern(slug)
   if (!pattern) notFound()
 
-  const questions = content.sdQuestions
+  const allQuestions = pattern.id.startsWith('aisdp-')
+    ? content.aiSdQuestions
+    : content.sdQuestions
+  const questions = allQuestions
     .filter((q) => q.patternId === pattern.id)
     .sort((a, b) => a.title.localeCompare(b.title))
+
+  const eyebrow = pattern.id.startsWith('aisdp-')
+    ? 'AI Engineer System Design'
+    : 'group' in pattern && pattern.group === 'ml'
+      ? 'ML & LLM'
+      : 'General'
 
   return (
     <div className="flex flex-col gap-8">
       <div>
-        <p className="eyebrow">{pattern.group === 'ml' ? 'ML & LLM' : 'General'}</p>
+        <p className="eyebrow">{eyebrow}</p>
         <h1 className="mt-1">{pattern.name}</h1>
       </div>
 

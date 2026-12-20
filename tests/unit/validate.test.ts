@@ -112,7 +112,7 @@ describe('validate', () => {
       companies: [], minutes: 20,
     }]
     const errs = validate(c)
-    expect(errs.some((e) => e.includes('dsa bank has 1 problems, expected 150'))).toBe(true)
+    expect(errs.some((e) => e.includes('dsa bank has 1 problems, expected 170'))).toBe(true)
     expect(errs.some((e) => e.includes('dsa bank has 1 core problems, expected 75'))).toBe(true)
   })
 

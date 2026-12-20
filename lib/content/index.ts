@@ -1,5 +1,6 @@
 import { dsaPatterns, dsaProblems } from '@/content/dsa'
 import { sdPatterns, sdQuestions } from '@/content/system-design'
+import { aiSdPatterns, aiSdQuestions } from '@/content/ai-system-design'
 import { lldPatterns, lldQuestions } from '@/content/lld'
 import { topics, topicQuestions } from '@/content/ai-ml'
 import { projects, milestones } from '@/content/projects'
@@ -34,6 +35,7 @@ export function docsForProject(projectId: string): Doc[] {
 export const content = {
   dsaPatterns, dsaProblems,
   sdPatterns, sdQuestions,
+  aiSdPatterns, aiSdQuestions,
   lldPatterns, lldQuestions,
   topics, topicQuestions,
   behaviouralPrinciples, behaviouralQuestions, storySlots,
@@ -48,6 +50,7 @@ export const byId: Map<string, ContentItem> = new Map(
   [
     ...dsaPatterns, ...dsaProblems,
     ...sdPatterns, ...sdQuestions,
+    ...aiSdPatterns, ...aiSdQuestions,
     ...lldPatterns, ...lldQuestions,
     ...topics, ...topicQuestions,
     ...behaviouralPrinciples, ...behaviouralQuestions, ...storySlots,

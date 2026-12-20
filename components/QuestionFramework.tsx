@@ -3,6 +3,7 @@
 import { useId, useState } from 'react'
 import { content } from '@/lib/content/index'
 import type { SdBudget, SdQuestion } from '@/lib/content/schema'
+import type { AiSdQuestion } from '@/content/ai-system-design'
 import Checkbox from './Checkbox'
 import Mermaid from './Mermaid'
 
@@ -127,7 +128,7 @@ function BudgetStrip({ budget, total }: { budget: SdBudget; total: number }) {
 }
 
 interface Props {
-  question: SdQuestion
+  question: SdQuestion | AiSdQuestion
 }
 
 /**
@@ -149,7 +150,8 @@ export default function QuestionFramework({ question }: Props) {
   const panelId = useId()
   const answerId = useId()
   const pattern = content.sdPatterns.find((p) => p.id === question.patternId)
-  const headings = pattern?.group === 'ml' ? ML_STEP_HEADINGS : GENERAL_STEP_HEADINGS
+  const isMl = pattern?.group === 'ml' || question.patternId.startsWith('aisdp-')
+  const headings = isMl ? ML_STEP_HEADINGS : GENERAL_STEP_HEADINGS
   const { solution, delivery } = question
 
   function toggleOpen() {
@@ -177,7 +179,7 @@ export default function QuestionFramework({ question }: Props) {
         </span>
         <span className="min-w-0 flex-1 text-sm font-medium">{question.title}</span>
         <span className="tag">
-          {tierLabel(question.tier)}
+          {tierLabel('tier' in question ? question.tier : 'ai')}
         </span>
         {question.companies.map((c) => (
           <span

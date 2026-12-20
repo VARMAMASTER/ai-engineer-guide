@@ -7,16 +7,20 @@ import ProblemList from './ProblemList'
 import Button from './ui/Button'
 import Input from './ui/Input'
 import { content } from '@/lib/content/index'
+import { striverDsaProblems } from '@/content/dsa-striver'
 import { slugOf } from '@/lib/content/ids'
 import { useProgress } from '@/lib/progress/store'
 import { useHydrated } from '@/lib/progress/useHydrated'
 import type { DsaProblem } from '@/lib/content/schema'
 
-type Filter = 'all' | 'core' | 'google' | 'meta' | 'amazon'
+type Filter = 'all' | 'core' | 'striver' | 'google' | 'meta' | 'amazon'
+
+const STRIVER_IDS = new Set(striverDsaProblems.map((p) => p.id))
 
 const FILTERS: { id: Filter; label: string }[] = [
   { id: 'all', label: 'All' },
   { id: 'core', label: 'Core (Blind 75)' },
+  { id: 'striver', label: 'Striver Sheet' },
   { id: 'google', label: 'Google' },
   { id: 'meta', label: 'Meta' },
   { id: 'amazon', label: 'Amazon' },
@@ -25,6 +29,7 @@ const FILTERS: { id: Filter; label: string }[] = [
 function matchesFilter(problem: DsaProblem, filter: Filter): boolean {
   if (filter === 'all') return true
   if (filter === 'core') return problem.core
+  if (filter === 'striver') return STRIVER_IDS.has(problem.id)
   return problem.companies.includes(filter)
 }
 
@@ -37,6 +42,7 @@ function matchesFilter(problem: DsaProblem, filter: Filter): boolean {
 export default function DsaIndex() {
   const [filter, setFilter] = useState<Filter>('all')
   const [showAll, setShowAll] = useState(false)
+  const [showStriver, setShowStriver] = useState(false)
   const [query, setQuery] = useState('')
   const hydrated = useHydrated()
   const completed = useProgress((s) => s.completed)
@@ -70,8 +76,8 @@ export default function DsaIndex() {
       <div>
         <h1>DSA Patterns</h1>
         <p className="mt-1 text-sm text-[var(--text-muted)]">
-          NeetCode 150, grouped into 18 patterns. Work through the core set first, then layer in
-          the company-tagged problems.
+          NeetCode 150 + Striver Sheet (170 problems), grouped into 18 patterns. Work through the
+          core set first, then layer in the Striver Sheet and company-tagged problems.
         </p>
       </div>
 
@@ -125,6 +131,30 @@ export default function DsaIndex() {
           )
         })}
       </div>
+
+      <section aria-labelledby="dsa-striver-sheet" className="flex min-w-0 flex-col gap-3 border-t border-[var(--panel-border)] pt-6">
+        <div className="flex min-w-0 flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 id="dsa-striver-sheet">Striver Sheet</h2>
+            <p className="text-sm text-[var(--text-muted)]">
+              {striverDsaProblems.length} high-signal Striver SDE &amp; A2Z problems with full
+              question framings, Python solutions, and complexity analysis.
+            </p>
+          </div>
+          <Button
+            variant="quiet"
+            aria-expanded={showStriver || filter === 'striver'}
+            onClick={() => setShowStriver((v) => !v)}
+            data-testid="dsa-toggle-striver"
+          >
+            {showStriver || filter === 'striver'
+              ? 'Hide Striver Sheet'
+              : `Show Striver Sheet (${striverDsaProblems.length})`}
+          </Button>
+        </div>
+
+        {showStriver || filter === 'striver' ? <ProblemList problems={striverDsaProblems} /> : null}
+      </section>
 
       <section aria-labelledby="dsa-all-list" className="flex min-w-0 flex-col gap-3 border-t border-[var(--panel-border)] pt-6">
         <div className="flex min-w-0 flex-wrap items-center justify-between gap-3">
