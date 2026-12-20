@@ -311,10 +311,10 @@ export default function MorningRoutine() {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-3 text-xs">
-          <Link href="/hobbies" className="text-[var(--accent)] hover:underline">
+          <Link href="/hobbies" className="inline-flex min-h-11 items-center text-[var(--accent)] hover:underline">
             Works &amp; Calendar →
           </Link>
-          <Link href="/hobbies-analytics" className="text-[var(--text-muted)] hover:text-[var(--text)] hover:underline">
+          <Link href="/hobbies-analytics" className="inline-flex min-h-11 items-center text-[var(--text-muted)] hover:text-[var(--text)] hover:underline">
             Analytics
           </Link>
         </div>
@@ -340,12 +340,12 @@ export default function MorningRoutine() {
                 >
                   {openKey === 'news' ? 'Hide headlines' : 'Read top headlines'}
                 </button>
-                <Link href="/feed" className="hover:text-[var(--text)] hover:underline">
+                <Link href="/feed" className="inline-flex min-h-11 items-center hover:text-[var(--text)] hover:underline">
                   Full feed
                 </Link>
                 <Link
                   href={`/hobbies?work=${MORNING_HABIT_IDS.aiNews}`}
-                  className="hover:text-[var(--text)] hover:underline"
+                  className="inline-flex min-h-11 items-center hover:text-[var(--text)] hover:underline"
                 >
                   Calendar
                 </Link>
@@ -377,7 +377,7 @@ export default function MorningRoutine() {
                 </button>
                 <Link
                   href={`/hobbies?work=${MORNING_HABIT_IDS.potd}`}
-                  className="hover:text-[var(--text)] hover:underline"
+                  className="inline-flex min-h-11 items-center hover:text-[var(--text)] hover:underline"
                 >
                   Calendar
                 </Link>
@@ -408,7 +408,7 @@ export default function MorningRoutine() {
                 </button>
                 <Link
                   href={`/hobbies?work=${MORNING_HABIT_IDS.dsaAlgo}`}
-                  className="hover:text-[var(--text)] hover:underline"
+                  className="inline-flex min-h-11 items-center hover:text-[var(--text)] hover:underline"
                 >
                   Calendar
                 </Link>
