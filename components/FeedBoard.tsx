@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { relativeTime } from '@/lib/date'
 import { hnHotScore } from '@/lib/feed/hn'
 import {
@@ -86,59 +86,64 @@ export default function FeedBoard() {
   const [region, setRegion] = useState<RegionFilter>('all')
   const [sortMode, setSortMode] = useState<SortMode>('latest')
   const [refreshing, setRefreshing] = useState(false)
-  const cancelledRef = useRef(false)
-
-  const fetchAll = useCallback(async (isManual: boolean) => {
-    const settled = await Promise.allSettled(
-      FEED_ENDPOINTS.map((e) => fetch(e).then((r) => r.json() as Promise<FeedResponse>)),
-    )
-    if (cancelledRef.current) return
-
-    const ok = settled
-      .filter((r): r is PromiseFulfilledResult<FeedResponse> => r.status === 'fulfilled')
-      .map((r) => r.value)
-
-    const merged = ok.flatMap((r) => r.items ?? []).sort(byNewest)
-    const latestFetchedAt = ok.map((r) => r.fetchedAt).sort().at(-1) ?? null
-
-    if (merged.length > 0) {
-      writeCache(merged, latestFetchedAt)
-      setFetchedAt(latestFetchedAt)
-      setItems(merged)
-      setStatus('ready')
-    } else if (isManual) {
-      // Keep any cached items on a failed manual refresh.
-      setStatus((prev) => (prev === 'ready' ? 'ready' : 'empty'))
-    } else {
-      setFetchedAt(latestFetchedAt)
-      setItems([])
-      setStatus('empty')
-    }
-    setRefreshing(false)
-  }, [])
+  const [refreshTick, setRefreshTick] = useState(0)
 
   useEffect(() => {
-    cancelledRef.current = false
-    const cached = readCache()
-    const isFresh = Boolean(cached && cached.items.length > 0 && Date.now() - cached.savedAt < CACHE_TTL_MS)
+    let cancelled = false
+    const isManual = refreshTick > 0
+    const cached = isManual ? null : readCache()
+    const isFresh = Boolean(
+      cached && cached.items.length > 0 && Date.now() - cached.savedAt < CACHE_TTL_MS,
+    )
 
     if (cached && cached.items.length > 0) {
       Promise.resolve().then(() => {
-        if (cancelledRef.current) return
+        if (cancelled) return
         setItems(cached.items)
         setFetchedAt(cached.fetchedAt)
         setStatus('ready')
       })
     }
 
-    if (!isFresh) {
-      void fetchAll(false)
+    if (isFresh) {
+      return () => {
+        cancelled = true
+      }
     }
 
-    return () => {
-      cancelledRef.current = true
+    const load = async () => {
+      const settled = await Promise.allSettled(
+        FEED_ENDPOINTS.map((e) => fetch(e).then((r) => r.json() as Promise<FeedResponse>)),
+      )
+      if (cancelled) return
+
+      const ok = settled
+        .filter((r): r is PromiseFulfilledResult<FeedResponse> => r.status === 'fulfilled')
+        .map((r) => r.value)
+
+      const merged = ok.flatMap((r) => r.items ?? []).sort(byNewest)
+      const latestFetchedAt = ok.map((r) => r.fetchedAt).sort().at(-1) ?? null
+
+      if (merged.length > 0) {
+        writeCache(merged, latestFetchedAt)
+        setFetchedAt(latestFetchedAt)
+        setItems(merged)
+        setStatus('ready')
+      } else if (isManual) {
+        setStatus((prev) => (prev === 'ready' ? 'ready' : 'empty'))
+      } else {
+        setFetchedAt(latestFetchedAt)
+        setItems([])
+        setStatus('empty')
+      }
+      setRefreshing(false)
     }
-  }, [fetchAll])
+
+    void load()
+    return () => {
+      cancelled = true
+    }
+  }, [refreshTick])
 
   const regionCounts = useMemo(() => {
     const by = new Map<FeedRegion, number>()
@@ -212,10 +217,10 @@ export default function FeedBoard() {
               type="button"
               onClick={() => {
                 setRefreshing(true)
-                void fetchAll(true)
+                setRefreshTick((n) => n + 1)
               }}
               disabled={refreshing}
-              className="readout cursor-pointer text-[var(--accent)] hover:underline disabled:cursor-default disabled:opacity-50"
+              className="readout min-h-11 cursor-pointer px-2 text-[var(--accent)] hover:underline disabled:cursor-default disabled:opacity-50"
             >
               {refreshing ? 'Refreshing…' : 'Refresh'}
             </button>

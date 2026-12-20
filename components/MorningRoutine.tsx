@@ -68,7 +68,7 @@ function QuickActions({
         aria-label={`Mark ${label} done today`}
         aria-pressed={status === 'tick'}
         data-testid={`morning-tick-${habitId}`}
-        className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-[var(--radius-sm)] border transition-colors"
+        className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-[var(--radius-sm)] border transition-colors"
         style={{
           borderColor: status === 'tick' ? 'var(--positive)' : 'var(--panel-border)',
           color: status === 'tick' ? 'var(--positive)' : 'var(--text-muted)',
@@ -86,7 +86,7 @@ function QuickActions({
         aria-label={`Mark ${label} missed today`}
         aria-pressed={status === 'cross'}
         data-testid={`morning-cross-${habitId}`}
-        className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-[var(--radius-sm)] border transition-colors"
+        className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-[var(--radius-sm)] border transition-colors"
         style={{
           borderColor: status === 'cross' ? 'var(--danger)' : 'var(--panel-border)',
           color: status === 'cross' ? 'var(--danger)' : 'var(--text-muted)',
@@ -151,14 +151,24 @@ function pickHotHeadlines(newsItems: FeedItem[], hnItems: FeedItem[]): FeedItem[
 }
 
 function AiNewsBrief() {
-  const [items, setItems] = useState<FeedItem[]>(() => readMorningNewsCache() ?? [])
-  const [state, setState] = useState<'idle' | 'ready' | 'error'>(() =>
-    readMorningNewsCache() ? 'ready' : 'idle',
-  )
+  const [items, setItems] = useState<FeedItem[]>([])
+  const [state, setState] = useState<'idle' | 'ready' | 'error'>('idle')
 
   useEffect(() => {
     if (state !== 'idle') return
     let cancelled = false
+
+    const cached = readMorningNewsCache()
+    if (cached) {
+      Promise.resolve().then(() => {
+        if (cancelled) return
+        setItems(cached)
+        setState('ready')
+      })
+      return () => {
+        cancelled = true
+      }
+    }
 
     Promise.allSettled([
       fetch('/api/feed/news').then((r) => r.json() as Promise<FeedResponse>),
@@ -326,7 +336,7 @@ export default function MorningRoutine() {
                   onClick={() => toggleOpen('news')}
                   aria-expanded={openKey === 'news'}
                   data-testid="toggle-morning-news"
-                  className="cursor-pointer text-[var(--accent)] hover:underline"
+                  className="inline-flex min-h-11 cursor-pointer items-center text-[var(--accent)] hover:underline"
                 >
                   {openKey === 'news' ? 'Hide headlines' : 'Read top headlines'}
                 </button>
@@ -361,7 +371,7 @@ export default function MorningRoutine() {
                   onClick={() => toggleOpen('potd')}
                   aria-expanded={openKey === 'potd'}
                   data-testid="toggle-morning-potd"
-                  className="cursor-pointer text-[var(--accent)] hover:underline"
+                  className="inline-flex min-h-11 cursor-pointer items-center text-[var(--accent)] hover:underline"
                 >
                   {openKey === 'potd' ? 'Hide intuition & code' : 'Intuition, algorithm & code'}
                 </button>
@@ -392,7 +402,7 @@ export default function MorningRoutine() {
                   onClick={() => toggleOpen('algo')}
                   aria-expanded={openKey === 'algo'}
                   data-testid="toggle-morning-algo"
-                  className="cursor-pointer text-[var(--accent)] hover:underline"
+                  className="inline-flex min-h-11 cursor-pointer items-center text-[var(--accent)] hover:underline"
                 >
                   {openKey === 'algo' ? 'Hide intuition & code' : 'Intuition, steps & Python code'}
                 </button>
