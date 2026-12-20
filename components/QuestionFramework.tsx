@@ -179,7 +179,7 @@ export default function QuestionFramework({ question }: Props) {
         </span>
         <span className="min-w-0 flex-1 text-sm font-medium">{question.title}</span>
         <span className="tag">
-          {tierLabel(question.tier)}
+          {tierLabel('tier' in question ? question.tier : undefined)}
         </span>
         {question.companies.map((c) => (
           <span

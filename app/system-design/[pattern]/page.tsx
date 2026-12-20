@@ -7,7 +7,7 @@ import QuestionFramework from '@/components/QuestionFramework'
 function resolvePattern(slug: string) {
   const generalId = idFromSlug('sdp', slug)
   const mlId = idFromSlug('mlp', slug)
-  const aiId = idFromSlug('aisdp', slug)
+  const aiId = `aisdp-${slug}`
   return (
     content.sdPatterns.find((p) => p.id === generalId || p.id === mlId) ??
     content.aiSdPatterns.find((p) => p.id === aiId)
