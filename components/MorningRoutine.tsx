@@ -426,6 +426,22 @@ export default function MorningRoutine() {
               data-testid={`morning-algo-${algo.id}`}
               className="flex min-w-0 flex-col gap-3 rounded-[var(--radius-sm)] border border-[var(--panel-border)] bg-[var(--panel-solid)] p-3.5 text-sm"
             >
+              <div className="flex min-w-0 flex-col gap-2 rounded-[var(--radius-sm)] border border-[var(--panel-border)] bg-[var(--surface)] p-3">
+                <p className="eyebrow text-[var(--accent)]">Sample question</p>
+                <p className="leading-relaxed text-[var(--text)]">{algo.sampleQuestion.prompt}</p>
+                <p className="readout rounded-[var(--radius-sm)] border border-[var(--panel-border)] bg-[var(--panel-solid)] px-2.5 py-1.5 text-xs text-[var(--text-muted)]">
+                  Example: {algo.sampleQuestion.example}
+                </p>
+                <div className="flex flex-col gap-1">
+                  <p className="eyebrow">How interviewers frame it</p>
+                  <ul className="ml-4 flex list-disc flex-col gap-1 text-xs leading-relaxed text-[var(--text-muted)]">
+                    {algo.sampleQuestion.framings.map((framing) => (
+                      <li key={framing}>{framing}</li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+
               <div className="flex min-w-0 flex-col gap-1 rounded-[var(--radius-sm)] border border-[var(--accent-line)] bg-[var(--accent-soft)] p-2.5">
                 <p className="eyebrow text-[var(--accent)]">Intuition</p>
                 <p className="leading-relaxed text-[var(--text)]">{algo.intuition}</p>

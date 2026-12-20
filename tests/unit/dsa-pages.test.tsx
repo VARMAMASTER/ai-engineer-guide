@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event'
 import DsaIndex from '@/components/DsaIndex'
 import ProblemList from '@/components/ProblemList'
 import { dsaProblems } from '@/content/dsa'
+import { questionForProblem } from '@/lib/dsa/questions'
 import { useProgress } from '@/lib/progress/store'
 import { emptyBlob } from '@/lib/progress/types'
 
@@ -46,7 +47,6 @@ describe('ProblemList', () => {
   it('links each problem to LeetCode and toggles its checkbox', async () => {
     const problems = dsaProblems.filter((p) => p.patternId === 'dsap-two-pointers')
     render(<ProblemList problems={problems} />)
-    // The LeetCode number is the link, per spec. 3Sum is LC 15.
     const link = screen.getByRole('link', { name: /LC 15/ })
     expect(link.getAttribute('href')).toBe('https://leetcode.com/problems/3sum/')
 
@@ -74,16 +74,30 @@ describe('ProblemList', () => {
     await userEvent.click(toggleBtns[0])
 
     const panel = screen.getByTestId(`dsa-approach-${problems[0].id}`)
+    expect(panel.textContent).toContain('The question')
+    expect(panel.textContent).toContain('How interviewers frame it')
     expect(panel.textContent).toContain('Pattern signal')
     expect(panel.textContent).toContain('Algorithmic approach')
     expect(panel.textContent).toContain('Time complexity')
     expect(panel.textContent).toContain('Python solution')
     expect(panel.textContent).toContain('Interview follow-ups')
 
-    // Toggling the approach panel must not check the completion checkbox.
+    await userEvent.click(screen.getByTestId(`dsa-toggle-solution-${problems[0].id}`))
+    expect(panel.textContent).toContain('The question')
+    expect(panel.textContent).not.toContain('Python solution')
+
     expect(Object.keys(useProgress.getState().completed)).toHaveLength(0)
 
     await userEvent.click(screen.getByTestId('dsa-reveal-all'))
     expect(screen.getByTestId(`dsa-approach-${problems[1].id}`)).toBeDefined()
+  })
+
+  it('provides a question statement, example, and interview framings for all 150 DSA problems', () => {
+    for (const problem of dsaProblems) {
+      const q = questionForProblem(problem)
+      expect(q.statement.length, problem.id).toBeGreaterThan(20)
+      expect(q.example, `${problem.id} missing concrete example`).toBeTruthy()
+      expect(q.framings.length, problem.id).toBeGreaterThanOrEqual(2)
+    }
   })
 })
