@@ -81,7 +81,10 @@ test.describe('the sign-in page', () => {
     // The message differs between a configured deployment ("Invalid login
     // credentials") and one with no Supabase env, so this asserts the contract
     // that matters: the user is told, and is not left on a dead form.
-    await expect(page.getByRole('alert')).toBeVisible()
+    // Use data-testid to avoid matching Next.js's empty #__next-route-announcer__ alert.
+    const alert = page.getByTestId('auth-error')
+    await expect(alert).toBeVisible()
+    await expect(alert).toHaveAttribute('role', 'alert')
     await expect(page).toHaveURL(/\/sign-in/)
   })
 
@@ -109,6 +112,21 @@ test('Settings offers a way into an account without hiding the local-only path',
 }) => {
   await seedDayOne(page)
   await page.goto('/settings')
+  await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible()
+
+  const dbConfigured =
+    Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL) &&
+    Boolean(
+      process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ??
+        process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
+    )
+
+  if (!dbConfigured) {
+    // AccountSection intentionally returns null when Supabase is not configured (lib/db/env.ts).
+    await expect(page.getByTestId('account-section')).toHaveCount(0)
+    return
+  }
+
   const link = page.getByTestId('sign-in-link')
   await expect(link).toBeVisible()
   await link.click()
