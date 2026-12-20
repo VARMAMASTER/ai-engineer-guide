@@ -1,4 +1,5 @@
 import type { DsaProblem } from '@/lib/content/schema'
+import { MORE_CURATED_QUESTIONS } from './questions-part2'
 
 export interface DsaQuestionPrompt {
   /** Clear problem statement so your brain engages before seeing the solution. */
@@ -399,7 +400,7 @@ const PATTERN_FRAMINGS: Record<string, (p: DsaProblem) => string[]> = {
  * any DSA problem so learners can think through the problem before reading the solution.
  */
 export function questionForProblem(problem: DsaProblem): DsaQuestionPrompt {
-  const curated = CURATED_QUESTIONS[problem.id]
+  const curated = CURATED_QUESTIONS[problem.id] ?? MORE_CURATED_QUESTIONS[problem.id]
   if (curated) return curated
 
   const patternFramings = PATTERN_FRAMINGS[problem.patternId]?.(problem) ?? [

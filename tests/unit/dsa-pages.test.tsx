@@ -92,10 +92,11 @@ describe('ProblemList', () => {
     expect(screen.getByTestId(`dsa-approach-${problems[1].id}`)).toBeDefined()
   })
 
-  it('provides a question statement and interview framings for all 150 DSA problems', () => {
+  it('provides a question statement, example, and interview framings for all 150 DSA problems', () => {
     for (const problem of dsaProblems) {
       const q = questionForProblem(problem)
       expect(q.statement.length, problem.id).toBeGreaterThan(20)
+      expect(q.example, `${problem.id} missing concrete example`).toBeTruthy()
       expect(q.framings.length, problem.id).toBeGreaterThanOrEqual(2)
     }
   })
