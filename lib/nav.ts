@@ -105,6 +105,16 @@ export const WORKSPACES: NavWorkspace[] = [
       { href: '/question-bank', label: 'Question bank', short: 'Questions' },
     ],
   },
+  {
+    id: 'hobbies',
+    label: 'Hobbies',
+    short: 'Hobbies',
+    blurb: 'Add works, tick the calendar and track streaks',
+    tabs: [
+      { href: '/hobbies', label: 'Works', short: 'Works' },
+      { href: '/hobbies-analytics', label: 'Analytics', short: 'Analytics' },
+    ],
+  },
 ]
 
 /** Every tab in every workspace, in nav order. */

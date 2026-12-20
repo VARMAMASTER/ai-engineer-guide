@@ -14,8 +14,8 @@ import {
 import { NAV_ICON_NAMES } from '@/components/NavIcon'
 
 describe('workspaces', () => {
-  it('is Plan, Interview Prep, AI Engineering and Syllabus, in switcher order', () => {
-    expect(WORKSPACES.map((w) => w.id)).toEqual(['plan', 'prep', 'ai', 'syllabus'])
+  it('is Plan, Interview Prep, AI Engineering, Syllabus and Hobbies, in switcher order', () => {
+    expect(WORKSPACES.map((w) => w.id)).toEqual(['plan', 'prep', 'ai', 'syllabus', 'hobbies'])
   })
 
   it('keeps every tab-bar label under 10 characters', () => {
@@ -43,6 +43,7 @@ describe('tabs', () => {
         '/projects', '/reading', '/feed', '/cs-fundamentals', '/hardware',
         '/behavioural', '/companies', '/mock', '/revise',
         '/syllabus', '/capstones', '/job-market', '/question-bank',
+        '/hobbies', '/hobbies-analytics',
       ].sort(),
     )
     expect(new Set(ALL_TABS.map((t) => t.href)).size).toBe(ALL_TABS.length)

@@ -207,6 +207,33 @@ const PATHS: Record<string, React.ReactNode> = {
       <circle cx="8" cy="17" r="2.1" />
     </>
   ),
+  // Hobbies workspace — a rounded calendar square with a tick.
+  hobbies: (
+    <>
+      <rect x="3.5" y="5" width="17" height="15.5" rx="2.5" />
+      <path d="M8 3v3.5M16 3v3.5" />
+      <path d="M8 13l2.7 2.7L16.2 10" />
+    </>
+  ),
+  // Works — checklist rows for daily hobbies and habits.
+  '/hobbies': (
+    <>
+      <path d="M4.5 7l1.8 1.8L9.5 5.6" />
+      <path d="M12.5 7.2h7" />
+      <path d="M4.5 12.5l1.8 1.8 3.2-3.2" />
+      <path d="M12.5 12.7h7" />
+      <path d="M5 18h14.5" />
+    </>
+  ),
+  // Hobbies Analytics — trend line rising over axes.
+  '/hobbies-analytics': (
+    <>
+      <path d="M4 19.5h16" />
+      <path d="M4 19.5V5" />
+      <path d="M6.5 15.5l4-4 3.5 3 5-6" />
+      <path d="M16 8.5h3v3" />
+    </>
+  ),
   // Account — a person. Shown in the top bar only once signed in, so this
   // glyph is the one visible confirmation that logging in did something.
   '/account': (
