@@ -15,21 +15,29 @@ export interface SourceMeta {
 }
 
 export const SOURCES: SourceMeta[] = [
+  { id: 'hn', label: 'Hacker News', endpoint: '/api/feed/hn' },
+  { id: 'openai', label: 'OpenAI', endpoint: '/api/feed/news' },
+  { id: 'deepmind', label: 'DeepMind', endpoint: '/api/feed/news' },
+  { id: 'huggingface', label: 'Hugging Face', endpoint: '/api/feed/news' },
+  { id: 'techcrunch', label: 'TechCrunch AI', endpoint: '/api/feed/news' },
   { id: 'ars', label: 'Ars Technica', endpoint: '/api/feed/news' },
   { id: 'verge', label: 'The Verge', endpoint: '/api/feed/news' },
   { id: 'medianama', label: 'MediaNama', endpoint: '/api/feed/news' },
   { id: 'indianexpress', label: 'Indian Express', endpoint: '/api/feed/news' },
   { id: 'arxiv', label: 'arXiv', endpoint: '/api/feed/arxiv' },
-  { id: 'hn', label: 'Hacker News', endpoint: '/api/feed/hn' },
 ]
 
 export const SOURCE_LABEL: Record<FeedSource, string> = {
+  hn: 'Hacker News',
+  openai: 'OpenAI',
+  deepmind: 'DeepMind',
+  huggingface: 'Hugging Face',
+  techcrunch: 'TechCrunch AI',
   ars: 'Ars Technica',
   verge: 'The Verge',
   medianama: 'MediaNama',
   indianexpress: 'Indian Express',
   arxiv: 'arXiv',
-  hn: 'Hacker News',
 }
 
 /**
@@ -38,12 +46,16 @@ export const SOURCE_LABEL: Record<FeedSource, string> = {
  * with the chip that filters it.
  */
 export const SOURCE_REGION: Record<FeedSource, FeedRegion> = {
+  hn: 'global',
+  openai: 'global',
+  deepmind: 'global',
+  huggingface: 'global',
+  techcrunch: 'global',
   ars: 'global',
   verge: 'global',
   medianama: 'india',
   indianexpress: 'india',
   arxiv: 'global',
-  hn: 'global',
 }
 
 export interface RegionMeta {

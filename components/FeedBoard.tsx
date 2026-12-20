@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import { relativeTime } from '@/lib/date'
+import { hnHotScore } from '@/lib/feed/hn'
 import {
   FEED_ENDPOINTS,
   REGIONS,
@@ -16,6 +17,7 @@ import FeedCard from './FeedCard'
 
 type Filter = 'all' | FeedSource
 type RegionFilter = 'all' | FeedRegion
+type SortMode = 'latest' | 'hot'
 type Status = 'loading' | 'ready' | 'empty'
 
 const REGION_LABEL: Record<FeedRegion, string> = {
@@ -23,36 +25,58 @@ const REGION_LABEL: Record<FeedRegion, string> = {
   india: 'India',
 }
 
-/**
- * How many text-only items the combined view shows. arXiv and HN each return
- * up to 40, and eighty text cards stacked under the picture wall buries the
- * thing this page exists for. Selecting a single source lifts the cap, so
- * nothing is unreachable — only deprioritised in the "everything" view.
- */
-const TEXT_PREVIEW = 24
+const TEXT_PREVIEW = 30
+
+const CACHE_KEY = 'aeg.feedBoard.v1'
+const CACHE_TTL_MS = 5 * 60 * 1000
+
+const PRIORITY_SOURCES = new Set<FeedSource>(['openai', 'deepmind', 'huggingface', 'techcrunch', 'ars', 'verge'])
+
+interface CachedFeed {
+  items: FeedItem[]
+  fetchedAt: string | null
+  savedAt: number
+}
+
+function readCache(): CachedFeed | null {
+  try {
+    const raw = window.sessionStorage.getItem(CACHE_KEY)
+    if (!raw) return null
+    const parsed = JSON.parse(raw) as CachedFeed
+    if (!Array.isArray(parsed.items) || typeof parsed.savedAt !== 'number') return null
+    return parsed
+  } catch {
+    return null
+  }
+}
+
+function writeCache(items: FeedItem[], fetchedAt: string | null): void {
+  try {
+    const payload: CachedFeed = { items, fetchedAt, savedAt: Date.now() }
+    window.sessionStorage.setItem(CACHE_KEY, JSON.stringify(payload))
+  } catch {
+    // Ignore storage quota or private-browsing failures.
+  }
+}
+
+function itemHotScore(item: FeedItem, nowMs: number): number {
+  const stamp = item.published ?? item.date
+  if (item.source === 'hn') {
+    return hnHotScore(item.points ?? 25, stamp, nowMs) * 1.4
+  }
+  const ms = Date.parse(stamp)
+  const ageHours = Number.isNaN(ms) ? 168 : Math.max(0, (nowMs - ms) / 3_600_000)
+  const sourceWeight = PRIORITY_SOURCES.has(item.source) ? 14 : item.source === 'arxiv' ? 6 : 9
+  return sourceWeight / Math.pow(ageHours + 2, 1.05)
+}
 
 /**
- * The Feed board: all six sources in one client-side load, split into a
- * picture wall and a text list.
+ * The Feed board: primary AI labs, breaking AI news, Hacker News hot threads,
+ * arXiv papers, and Indian policy sources in one fast client-side load.
  *
- * The split is by whether an item actually has an image, not by which source
- * it came from: arXiv and Hacker News never have one, MediaNama usually does
- * not, and a publisher CDN can fail at any time. Items with no image never
- * render as a card with a blank grey rectangle at the top — they get their own
- * compact treatment, and each section disappears entirely when a filter
- * empties it.
- *
- * Two filters, both chips, both defaulting to "All": region (global / India)
- * and source. Region comes first because it is the coarser cut and the reason
- * the Indian publishers are here at all. Picking a region that the selected
- * source does not belong to resets the source rather than painting an empty
- * board — the filters narrow together instead of fighting.
- *
- * Fetching happens on the client for the same reason `LiveFeed` does it: the
- * page's `h1` and chrome are server-rendered and static, so a slow or dead
- * publisher can never block the document. Every endpoint answers 200 with an
- * `error` field rather than failing, and `Promise.allSettled` means one dead
- * route still leaves the others on screen.
+ * Uses a stale-while-revalidate `sessionStorage` cache so returning to `/feed`
+ * renders instantly with zero skeleton flash while fresh data loads quietly in
+ * the background.
  */
 export default function FeedBoard() {
   const [status, setStatus] = useState<Status>('loading')
@@ -60,9 +84,32 @@ export default function FeedBoard() {
   const [fetchedAt, setFetchedAt] = useState<string | null>(null)
   const [filter, setFilter] = useState<Filter>('all')
   const [region, setRegion] = useState<RegionFilter>('all')
+  const [sortMode, setSortMode] = useState<SortMode>('latest')
+  const [refreshing, setRefreshing] = useState(false)
+  const [refreshTick, setRefreshTick] = useState(0)
 
   useEffect(() => {
     let cancelled = false
+    const isManual = refreshTick > 0
+    const cached = isManual ? null : readCache()
+    const isFresh = Boolean(
+      cached && cached.items.length > 0 && Date.now() - cached.savedAt < CACHE_TTL_MS,
+    )
+
+    if (cached && cached.items.length > 0) {
+      Promise.resolve().then(() => {
+        if (cancelled) return
+        setItems(cached.items)
+        setFetchedAt(cached.fetchedAt)
+        setStatus('ready')
+      })
+    }
+
+    if (isFresh) {
+      return () => {
+        cancelled = true
+      }
+    }
 
     const load = async () => {
       const settled = await Promise.allSettled(
@@ -75,16 +122,28 @@ export default function FeedBoard() {
         .map((r) => r.value)
 
       const merged = ok.flatMap((r) => r.items ?? []).sort(byNewest)
-      setFetchedAt(ok.map((r) => r.fetchedAt).sort().at(-1) ?? null)
-      setItems(merged)
-      setStatus(merged.length > 0 ? 'ready' : 'empty')
+      const latestFetchedAt = ok.map((r) => r.fetchedAt).sort().at(-1) ?? null
+
+      if (merged.length > 0) {
+        writeCache(merged, latestFetchedAt)
+        setFetchedAt(latestFetchedAt)
+        setItems(merged)
+        setStatus('ready')
+      } else if (isManual) {
+        setStatus((prev) => (prev === 'ready' ? 'ready' : 'empty'))
+      } else {
+        setFetchedAt(latestFetchedAt)
+        setItems([])
+        setStatus('empty')
+      }
+      setRefreshing(false)
     }
 
     void load()
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [refreshTick])
 
   const regionCounts = useMemo(() => {
     const by = new Map<FeedRegion, number>()
@@ -92,9 +151,6 @@ export default function FeedBoard() {
     return by
   }, [items])
 
-  // Everything the region chips allow through. The source chips count within
-  // it, so their numbers always describe what clicking them would actually
-  // show rather than a total the region filter has already ruled out.
   const inRegion = useMemo(
     () => (region === 'all' ? items : items.filter((i) => i.region === region)),
     [items, region],
@@ -106,12 +162,13 @@ export default function FeedBoard() {
     return by
   }, [inRegion])
 
-  const visible = useMemo(
-    () => (filter === 'all' ? inRegion : inRegion.filter((i) => i.source === filter)),
-    [inRegion, filter],
-  )
+  const visible = useMemo(() => {
+    const filtered = filter === 'all' ? inRegion : inRegion.filter((i) => i.source === filter)
+    if (sortMode === 'latest') return filtered
+    const refMs = fetchedAt ? Date.parse(fetchedAt) : 0
+    return [...filtered].sort((a, b) => itemHotScore(b, refMs) - itemHotScore(a, refMs))
+  }, [inRegion, filter, sortMode, fetchedAt])
 
-  /** Picking a region drops a source selection that region cannot contain. */
   const selectRegion = (next: RegionFilter) => {
     setRegion(next)
     if (next !== 'all' && filter !== 'all' && SOURCE_REGION[filter] !== next) setFilter('all')
@@ -140,11 +197,34 @@ export default function FeedBoard() {
               </FilterChip>
             ))}
           </div>
-          {fetchedAt ? (
-            <span className="readout ml-auto shrink-0 text-[var(--text-muted)]">
-              refreshed {relativeTime(fetchedAt)}
-            </span>
-          ) : null}
+
+          <div role="group" aria-label="Sort" className="flex flex-wrap items-center gap-1.5">
+            <Chip pressed={sortMode === 'latest'} onClick={() => setSortMode('latest')}>
+              Latest
+            </Chip>
+            <Chip pressed={sortMode === 'hot'} onClick={() => setSortMode('hot')}>
+              Hot
+            </Chip>
+          </div>
+
+          <div className="ml-auto flex shrink-0 items-center gap-2">
+            {fetchedAt ? (
+              <span className="readout text-[var(--text-muted)]">
+                refreshed {relativeTime(fetchedAt)}
+              </span>
+            ) : null}
+            <button
+              type="button"
+              onClick={() => {
+                setRefreshing(true)
+                setRefreshTick((n) => n + 1)
+              }}
+              disabled={refreshing}
+              className="readout min-h-11 cursor-pointer px-2 text-[var(--accent)] hover:underline disabled:cursor-default disabled:opacity-50"
+            >
+              {refreshing ? 'Refreshing…' : 'Refresh'}
+            </button>
+          </div>
         </div>
 
         <div role="group" aria-label="Source" className="flex min-w-0 flex-wrap items-center gap-2">
@@ -190,14 +270,9 @@ export default function FeedBoard() {
 
           {textOnly.length > 0 ? (
             <section className="flex min-w-0 flex-col gap-3">
-              {/*
-                Not "Papers and threads" any more: this section is everything
-                without an image, and since MediaNama ships most of its items
-                without one, it is now mostly Indian policy reporting rather
-                than arXiv and Hacker News. The heading names the split the
-                board actually makes.
-              */}
-              <h2 className="eyebrow">Text only</h2>
+              <h2 className="eyebrow">
+                {sortMode === 'hot' ? 'Hot AI releases & threads' : 'Text only'}
+              </h2>
               <div className="grid min-w-0 grid-cols-1 gap-3 md:grid-cols-2">
                 {textOnly.map((item) => (
                   <TextCard key={item.id} item={item} />
@@ -223,10 +298,6 @@ export default function FeedBoard() {
   )
 }
 
-/**
- * A source with no image gets a card with no image box, not a card with an
- * empty one: a left accent rule instead of a picture, and denser text.
- */
 function TextCard({ item }: { item: FeedItem }) {
   return (
     <a
@@ -258,10 +329,6 @@ function FilterChip({
   onClick: () => void
   children: string
 }) {
-  // The shared primitive, not a hand-rolled pill: it is the thing that already
-  // guarantees a real <button>, a 44px target, and `aria-pressed` and
-  // `data-active` set from one value so the announced and painted states
-  // cannot drift apart.
   return (
     <Chip pressed={active} onClick={onClick}>
       <span className="truncate">{children}</span>
@@ -270,10 +337,6 @@ function FilterChip({
   )
 }
 
-/**
- * Reserves the real card geometry while the feeds land, so the first paint of
- * real content does not push the page around.
- */
 function SkeletonWall() {
   return (
     <div className="grid min-w-0 grid-cols-1 gap-4 md:grid-cols-2">
