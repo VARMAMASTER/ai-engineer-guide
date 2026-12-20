@@ -56,6 +56,7 @@ export default function HobbiesWorks() {
   const items = useHobbies((s) => s.items)
   const entries = useHobbies((s) => s.entries)
   const addWork = useHobbies((s) => s.addWork)
+  const ensureMorningHabits = useHobbies((s) => s.ensureMorningHabits)
   const setEntry = useHobbies((s) => s.setEntry)
 
   const [title, setTitle] = useState('')
@@ -153,9 +154,14 @@ export default function HobbiesWorks() {
             title="No hobby works added yet"
             description="Add a hobby or daily habit to start ticking off your calendar and tracking streaks."
             action={
-              <Button variant="accent" onClick={() => setShowForm(true)}>
-                + Add your first work
-              </Button>
+              <div className="flex flex-wrap justify-center gap-2">
+                <Button variant="accent" onClick={() => setShowForm(true)}>
+                  + Add your first work
+                </Button>
+                <Button variant="quiet" onClick={() => ensureMorningHabits()}>
+                  Add morning routine
+                </Button>
+              </div>
             }
           />
         </div>

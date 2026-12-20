@@ -5,6 +5,7 @@ import { persist, createJSONStorage } from 'zustand/middleware'
 import { todayIso } from '@/lib/date'
 import { safeGet, safeRemove, safeSet } from '@/lib/progress/storage'
 import { cycleStatus } from './analytics'
+import { MORNING_HABITS } from './morning'
 import { emptyHobbyBlob } from './types'
 import type { HobbyItem, HobbyStateBlob, HobbyStatus } from './types'
 
@@ -25,6 +26,7 @@ function makeId(title: string): string {
 
 interface HobbyActions {
   addWork: (title: string, category?: string) => HobbyItem | null
+  ensureMorningHabits: () => void
   updateWork: (id: string, patch: { title?: string; category?: string }) => void
   removeWork: (id: string) => void
   setEntry: (workId: string, date: string, status: HobbyStatus | undefined) => void
@@ -54,6 +56,25 @@ export const useHobbies = create<HobbyState>()(
         }))
         return item
       },
+
+      ensureMorningHabits: () =>
+        set((s) => {
+          if (s.morningSeeded) return s
+          const existing = new Set(s.items.map((item) => item.id))
+          const today = todayIso()
+          const additions: HobbyItem[] = MORNING_HABITS.filter((h) => !existing.has(h.id)).map(
+            (h) => ({
+              id: h.id,
+              title: h.title,
+              category: h.category,
+              createdAt: today,
+            }),
+          )
+          return {
+            items: [...additions, ...s.items],
+            morningSeeded: true,
+          }
+        }),
 
       updateWork: (id, patch) =>
         set((s) => ({
@@ -133,6 +154,7 @@ export const useHobbies = create<HobbyState>()(
         version: s.version,
         items: s.items,
         entries: s.entries,
+        morningSeeded: s.morningSeeded,
       }),
     },
   ),

@@ -14,6 +14,7 @@ export interface HobbyStateBlob {
   version: 1
   items: HobbyItem[]
   entries: HobbyEntries
+  morningSeeded?: boolean
 }
 
 export function emptyHobbyBlob(): HobbyStateBlob {
@@ -21,5 +22,6 @@ export function emptyHobbyBlob(): HobbyStateBlob {
     version: 1,
     items: [],
     entries: {},
+    morningSeeded: false,
   }
 }
