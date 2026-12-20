@@ -4,15 +4,6 @@ import userEvent from '@testing-library/user-event'
 import FeedBoard from '@/components/FeedBoard'
 import type { FeedItem } from '@/lib/feed/types'
 
-/**
- * The Feed board's region filter, driven by a stubbed `/api/feed/*`.
- *
- * The fixture deliberately mixes the four shapes the board has to survive at
- * once: a global item with an image, an Indian item with an image, an Indian
- * item with NO image (MediaNama ships plenty of those), and the text-only
- * arXiv/HN side that has never had one.
- */
-
 const newsItems: FeedItem[] = [
   {
     id: 'ars-1',
@@ -72,8 +63,14 @@ const regionGroup = () => screen.getByRole('group', { name: 'Region' })
 const sourceGroup = () => screen.getByRole('group', { name: 'Source' })
 const chip = (group: HTMLElement, name: RegExp) => within(group).getByRole('button', { name })
 
-beforeEach(stubFeeds)
-afterEach(() => vi.unstubAllGlobals())
+beforeEach(() => {
+  window.sessionStorage.clear()
+  stubFeeds()
+})
+afterEach(() => {
+  window.sessionStorage.clear()
+  vi.unstubAllGlobals()
+})
 
 describe('FeedBoard region filter', () => {
   it('defaults to all regions, with everything on the board', async () => {
@@ -120,8 +117,6 @@ describe('FeedBoard region filter', () => {
     expect(imageless).not.toBeNull()
     expect(imageless!.querySelector('img')).toBeNull()
 
-    // The item that does have one still gets a real <img>, so the absence
-    // above is the feed's doing and not the board refusing to render images.
     const withImage = screen.getByText(/An Indian Express story/).closest('a')
     expect(withImage!.querySelector('img')).not.toBeNull()
   })
@@ -130,7 +125,6 @@ describe('FeedBoard region filter', () => {
     render(<FeedBoard />)
     await screen.findByText('A global story with a picture')
 
-    // Everything = 4 across both regions, 2 once India is picked.
     expect(chip(sourceGroup(), /everything/i).textContent).toContain('4')
     await userEvent.click(chip(regionGroup(), /^india/i))
     expect(chip(sourceGroup(), /everything/i).textContent).toContain('2')
@@ -147,8 +141,6 @@ describe('FeedBoard region filter', () => {
 
     await userEvent.click(chip(regionGroup(), /^india/i))
 
-    // Ars is not an Indian publisher, so the board falls back to every Indian
-    // source rather than showing a blank page with two chips lit.
     expect(chip(sourceGroup(), /ars technica/i).getAttribute('aria-pressed')).toBe('false')
     expect(chip(sourceGroup(), /everything/i).getAttribute('aria-pressed')).toBe('true')
     expect(screen.getByText(/RBI Innovation Hub/)).toBeDefined()
@@ -178,9 +170,19 @@ describe('FeedBoard region filter', () => {
         expect(b.getAttribute('type')).toBe('button')
         expect(b.className).toContain('chip')
         expect(b.getAttribute('aria-pressed')).toMatch(/^(true|false)$/)
-        // aria-pressed and data-active are set from the same value.
         expect(b.getAttribute('data-active')).toBe(b.getAttribute('aria-pressed'))
       }
     }
+  })
+
+  it('switches between Latest and Hot sorting', async () => {
+    const sortGroup = () => screen.getByRole('group', { name: 'Sort' })
+    render(<FeedBoard />)
+    await screen.findByText('A global story with a picture')
+
+    expect(chip(sortGroup(), /^latest$/i).getAttribute('aria-pressed')).toBe('true')
+    await userEvent.click(chip(sortGroup(), /^hot$/i))
+    expect(chip(sortGroup(), /^hot$/i).getAttribute('aria-pressed')).toBe('true')
+    expect(screen.getByText(/Hot AI releases & threads/i)).toBeDefined()
   })
 })

@@ -3,7 +3,8 @@
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import { todayIso } from '@/lib/date'
-import type { FeedItem, FeedResponse } from '@/lib/feed/types'
+import { SOURCE_LABEL } from '@/lib/feed/sources'
+import type { FeedItem, FeedResponse, FeedSource } from '@/lib/feed/types'
 import { computeStreaks } from '@/lib/hobbies/analytics'
 import { dailyAlgoFor, dailyPotdFor, MORNING_HABIT_IDS } from '@/lib/hobbies/morning'
 import { useHobbies } from '@/lib/hobbies/store'
@@ -101,30 +102,84 @@ function QuickActions({
   )
 }
 
-function AiNewsBrief({ open }: { open: boolean }) {
-  const [items, setItems] = useState<FeedItem[]>([])
-  const [state, setState] = useState<'idle' | 'ready' | 'error'>('idle')
+const MORNING_NEWS_CACHE_KEY = 'aeg.morningNews.v1'
+const MORNING_NEWS_TTL_MS = 15 * 60 * 1000
+const LAB_PRIORITY: FeedSource[] = ['openai', 'deepmind', 'huggingface', 'techcrunch', 'ars', 'verge']
+
+function readMorningNewsCache(): FeedItem[] | null {
+  try {
+    const raw = window.sessionStorage.getItem(MORNING_NEWS_CACHE_KEY)
+    if (!raw) return null
+    const parsed = JSON.parse(raw) as { items?: FeedItem[]; savedAt?: number }
+    if (!Array.isArray(parsed.items) || typeof parsed.savedAt !== 'number') return null
+    if (Date.now() - parsed.savedAt > MORNING_NEWS_TTL_MS) return null
+    return parsed.items.length > 0 ? parsed.items : null
+  } catch {
+    return null
+  }
+}
+
+function writeMorningNewsCache(items: FeedItem[]): void {
+  try {
+    window.sessionStorage.setItem(MORNING_NEWS_CACHE_KEY, JSON.stringify({ items, savedAt: Date.now() }))
+  } catch {
+    // Ignore storage errors.
+  }
+}
+
+function pickHotHeadlines(newsItems: FeedItem[], hnItems: FeedItem[]): FeedItem[] {
+  const topHn = hnItems.slice(0, 3)
+
+  const pickedNews: FeedItem[] = []
+  const seenSources = new Set<FeedSource>()
+  const sortedNews = [...newsItems].sort((a, b) => {
+    const pa = LAB_PRIORITY.indexOf(a.source)
+    const pb = LAB_PRIORITY.indexOf(b.source)
+    const wa = pa === -1 ? 99 : pa
+    const wb = pb === -1 ? 99 : pb
+    if (wa !== wb) return wa - wb
+    return (b.published ?? b.date).localeCompare(a.published ?? a.date)
+  })
+  for (const item of sortedNews) {
+    if (pickedNews.length >= 3) break
+    if (seenSources.has(item.source)) continue
+    seenSources.add(item.source)
+    pickedNews.push(item)
+  }
+
+  return [...topHn, ...pickedNews].slice(0, 6)
+}
+
+function AiNewsBrief() {
+  const [items, setItems] = useState<FeedItem[]>(() => readMorningNewsCache() ?? [])
+  const [state, setState] = useState<'idle' | 'ready' | 'error'>(() =>
+    readMorningNewsCache() ? 'ready' : 'idle',
+  )
 
   useEffect(() => {
-    if (!open || state !== 'idle') return
+    if (state !== 'idle') return
     let cancelled = false
 
     Promise.allSettled([
       fetch('/api/feed/news').then((r) => r.json() as Promise<FeedResponse>),
       fetch('/api/feed/hn').then((r) => r.json() as Promise<FeedResponse>),
     ])
-      .then((results) => {
+      .then(([newsRes, hnRes]) => {
         if (cancelled) return
-        const collected: FeedItem[] = []
-        for (const r of results) {
-          if (r.status === 'fulfilled' && Array.isArray(r.value.items)) {
-            collected.push(...r.value.items.slice(0, 3))
-          }
-        }
+        const newsItems =
+          newsRes.status === 'fulfilled' && Array.isArray(newsRes.value.items)
+            ? newsRes.value.items
+            : []
+        const hnItems =
+          hnRes.status === 'fulfilled' && Array.isArray(hnRes.value.items)
+            ? hnRes.value.items
+            : []
+        const collected = pickHotHeadlines(newsItems, hnItems)
         if (collected.length === 0) {
           setState('error')
         } else {
-          setItems(collected.slice(0, 6))
+          writeMorningNewsCache(collected)
+          setItems(collected)
           setState('ready')
         }
       })
@@ -135,9 +190,7 @@ function AiNewsBrief({ open }: { open: boolean }) {
     return () => {
       cancelled = true
     }
-  }, [open, state])
-
-  if (!open) return null
+  }, [state])
 
   return (
     <div
@@ -145,7 +198,7 @@ function AiNewsBrief({ open }: { open: boolean }) {
       className="surface-solid flex flex-col gap-2.5 rounded-[var(--radius-sm)] border border-[var(--panel-border)] p-3.5 text-sm"
     >
       {state === 'idle' ? (
-        <p className="text-xs text-[var(--text-muted)]">Loading top AI headlines…</p>
+        <p className="text-xs text-[var(--text-muted)]">Loading hot AI headlines…</p>
       ) : state === 'error' ? (
         <p className="text-xs text-[var(--text-muted)]">
           Headlines are unavailable right now.{' '}
@@ -158,23 +211,30 @@ function AiNewsBrief({ open }: { open: boolean }) {
           <ul className="flex flex-col gap-2">
             {items.map((item) => (
               <li key={item.id} className="flex items-start justify-between gap-2 text-xs">
-                <a
-                  href={item.url}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="min-w-0 leading-relaxed text-[var(--text)] hover:text-[var(--accent)] hover:underline"
-                >
-                  {item.title}
-                </a>
+                <div className="flex min-w-0 flex-col gap-0.5">
+                  <a
+                    href={item.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="min-w-0 leading-relaxed text-[var(--text)] hover:text-[var(--accent)] hover:underline"
+                  >
+                    {item.title}
+                  </a>
+                  {item.points ? (
+                    <span className="readout text-[11px] text-[var(--text-faint)]">
+                      {item.meta ?? `${item.points} points`}
+                    </span>
+                  ) : null}
+                </div>
                 <Tag variant="outline" className="shrink-0">
-                  {item.source}
+                  {SOURCE_LABEL[item.source]}
                 </Tag>
               </li>
             ))}
           </ul>
           <div className="border-t border-[var(--panel-border)] pt-2">
             <Link href="/feed" className="text-xs text-[var(--accent)] hover:underline">
-              Read all news in AI Feed →
+              Read all hot news in AI Feed →
             </Link>
           </div>
         </>
@@ -183,14 +243,6 @@ function AiNewsBrief({ open }: { open: boolean }) {
   )
 }
 
-/**
- * Morning Routine dashboard strip pinned on Today.
- *
- * Seeds three daily habits into the Hobbies store once (`Read AI News`,
- * `Daily POTD`, `Famous DSA Algorithm`) so ticking them here updates the
- * Hobbies tick/cross calendar and analytics automatically. Uses no `<h1>`
- * so `TodayTasks` keeps the route's single heading.
- */
 export default function MorningRoutine() {
   const hydrated = useHydrated()
   const ensureMorningHabits = useHobbies((s) => s.ensureMorningHabits)
@@ -261,7 +313,6 @@ export default function MorningRoutine() {
       <Meter value={pct} label="Morning routine progress" showValue={false} />
 
       <div className="flex flex-col gap-3">
-        {/* 1. AI News */}
         <div className="surface-solid flex flex-col gap-2.5 rounded-[var(--radius-sm)] border border-[var(--panel-border)] p-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -292,10 +343,9 @@ export default function MorningRoutine() {
             </div>
             <QuickActions habitId={MORNING_HABIT_IDS.aiNews} label="Read AI News" today={today} />
           </div>
-          <AiNewsBrief open={openKey === 'news'} />
+          {openKey === 'news' ? <AiNewsBrief /> : null}
         </div>
 
-        {/* 2. Daily POTD */}
         <div className="surface-solid flex flex-col gap-2.5 rounded-[var(--radius-sm)] border border-[var(--panel-border)] p-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -328,7 +378,6 @@ export default function MorningRoutine() {
           {openKey === 'potd' ? <DsaApproachPanel problem={potd} /> : null}
         </div>
 
-        {/* 3. Famous DSA Algorithm */}
         <div className="surface-solid flex flex-col gap-2.5 rounded-[var(--radius-sm)] border border-[var(--panel-border)] p-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex min-w-0 flex-1 flex-col gap-0.5">
