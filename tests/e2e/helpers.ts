@@ -36,6 +36,9 @@ export const STATIC_ROUTES = [
   '/job-market',
   // Personal content, but a public page: signed out it renders a sign-in prompt.
   '/question-bank',
+  // The Hobbies workspace's two tabs.
+  '/hobbies',
+  '/hobbies-analytics',
   // The two auth pages. Public by definition, so they belong in the sweep like
   // anything else — they are the highest-risk surface for a missing label or a
   // heading that only appears after hydration.
