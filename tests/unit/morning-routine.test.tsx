@@ -11,9 +11,12 @@ import { useHobbies } from '@/lib/hobbies/store'
 import MorningRoutine from '@/components/MorningRoutine'
 
 describe('morning routine helpers', () => {
-  it('ships 16 famous DSA algorithms with intuition, steps, complexity, and Python code', () => {
+  it('ships 16 famous DSA algorithms with sample question, framings, intuition, steps, complexity, and Python code', () => {
     expect(FAMOUS_DSA_ALGOS.length).toBeGreaterThanOrEqual(16)
     for (const algo of FAMOUS_DSA_ALGOS) {
+      expect(algo.sampleQuestion.prompt.length).toBeGreaterThan(20)
+      expect(algo.sampleQuestion.example.length).toBeGreaterThan(5)
+      expect(algo.sampleQuestion.framings.length).toBeGreaterThanOrEqual(2)
       expect(algo.intuition.length).toBeGreaterThan(20)
       expect(algo.whenToUse.length).toBeGreaterThan(0)
       expect(algo.steps.length).toBeGreaterThan(0)
@@ -64,20 +67,19 @@ describe('MorningRoutine component', () => {
     expect(screen.getByText(/Algo:/)).toBeTruthy()
     expect(screen.getByText('0 / 3')).toBeTruthy()
 
-    // Tick AI news and POTD
     fireEvent.click(screen.getByTestId(`morning-tick-${MORNING_HABIT_IDS.aiNews}`))
     fireEvent.click(screen.getByTestId(`morning-tick-${MORNING_HABIT_IDS.potd}`))
     expect(useHobbies.getState().entries[MORNING_HABIT_IDS.aiNews]?.[today]).toBe('tick')
     expect(useHobbies.getState().entries[MORNING_HABIT_IDS.potd]?.[today]).toBe('tick')
     expect(screen.getByText('2 / 3')).toBeTruthy()
 
-    // Expand POTD approach panel
     fireEvent.click(screen.getByTestId('toggle-morning-potd'))
     expect(screen.getByText('Algorithmic approach')).toBeTruthy()
     expect(screen.getByText('Python solution')).toBeTruthy()
 
-    // Expand Famous DSA Algorithm panel
     fireEvent.click(screen.getByTestId('toggle-morning-algo'))
+    expect(screen.getByText('Sample question')).toBeTruthy()
+    expect(screen.getAllByText('How interviewers frame it').length).toBeGreaterThanOrEqual(1)
     expect(screen.getByText('Intuition')).toBeTruthy()
     expect(screen.getByText('Algorithm steps')).toBeTruthy()
     expect(screen.getByText('Python implementation')).toBeTruthy()
