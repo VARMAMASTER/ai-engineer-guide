@@ -2,6 +2,10 @@ import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import {
   parseArs,
+  parseDeepMind,
+  parseHuggingFace,
+  parseOpenAi,
+  parseTechCrunch,
   parseVerge,
   parseMedianama,
   parseIndianExpress,
@@ -39,8 +43,6 @@ describe('parseArs', () => {
   })
 
   it('prefers the wide media:content image over the square media:thumbnail', () => {
-    // Ars nests <media:thumbnail> (500x500) inside <media:content> (1152x648).
-    // The card is 16:9, so the wide one is the one worth shipping.
     expect(items[0].image).toBe(
       'https://cdn.arstechnica.net/wp-content/uploads/2026/08/LakeMariner-1152x648.png',
     )
@@ -116,8 +118,6 @@ describe('parseVerge', () => {
   })
 
   it('takes the url from the rel="alternate" link, not the <id>', () => {
-    // <id> is the WordPress permalink stub (https://www.theverge.com/?p=990932),
-    // which is a redirect, not the article URL.
     expect(items[0].url).toBe(
       'https://www.theverge.com/ai-artificial-intelligence/990932/seattle-times-newsday-lawsuit-openai-microsoft',
     )
@@ -138,7 +138,6 @@ describe('parseVerge', () => {
   })
 
   it('decodes the &#038; entities the Verge writes into its image query strings', () => {
-    // Undecoded, this src is a literal `&#038;strip=all` and the CDN 404s it.
     expect(items[0].image).toBe(
       'https://platform.theverge.com/wp-content/uploads/sites/2/2026/09/gettyimages-2292926705.jpg' +
         '?quality=90&strip=all&crop=0,0,100,100',
@@ -229,9 +228,6 @@ describe('parseMedianama', () => {
   })
 
   it('keeps items that have no image at all, rather than dropping them', () => {
-    // MediaNama ships no featured image; only some items have an inline <img>
-    // in the body. Both kinds have to survive, or the India source is a
-    // third of the size it should be.
     const withImage = items.filter((i) => i.image)
     const withoutImage = items.filter((i) => !i.image)
     expect(withImage.length).toBeGreaterThan(0)
@@ -288,18 +284,12 @@ describe('parseIndianExpress', () => {
   })
 
   it('takes the lead Media RSS image, which is always on the CDN host', () => {
-    // Every item's FIRST <media:content> is on images.indianexpress.com. The
-    // feed does also carry `indianexpress.com/wp-content/...` URLs, but only
-    // as the second and third <media:content> of an item whose lead image is
-    // on the CDN — so the apex host is allowlisted in next.config.ts as
-    // insurance, not because a parsed item points at it today.
     const hosts = new Set(items.filter((i) => i.image).map((i) => new URL(i.image!).hostname))
     expect(hosts).toEqual(new Set(['images.indianexpress.com']))
     expect(items[0].image).toBe('https://images.indianexpress.com/2026/04/sam-altman.jpg')
   })
 
   it('keeps an item with no media tag at all, with image undefined', () => {
-    // One item in the live 200-item feed has no media tag; it must still land.
     const xml = `<rss><channel><item>
       <title>No media tag</title>
       <link>https://indianexpress.com/article/technology/artificial-intelligence/x-1/</link>
@@ -319,6 +309,49 @@ describe('parseIndianExpress', () => {
   it('returns an empty array for malformed xml', () => {
     expect(parseIndianExpress('<not-a-feed/>')).toEqual([])
     expect(parseIndianExpress('')).toEqual([])
+  })
+})
+
+describe('primary AI lab and breaking news parsers', () => {
+  const sampleRss = `<rss><channel><item>
+    <title>New Frontier Reasoning Model</title>
+    <link>https://openai.com/index/new-model/</link>
+    <pubDate>Mon, 14 Dec 2026 10:00:00 +0000</pubDate>
+    <category>Research</category>
+  </item></channel></rss>`
+
+  const sampleAtom = `<feed><entry>
+    <title>Open-weight multimodal release</title>
+    <link rel="alternate" href="https://huggingface.co/blog/open-release" />
+    <published>2026-12-14T11:00:00Z</published>
+    <author><name>HF Team</name></author>
+  </entry></feed>`
+
+  it('parses OpenAI, DeepMind, and TechCrunch RSS feeds without remote images', () => {
+    const [openai] = parseOpenAi(sampleRss)
+    expect(openai.source).toBe('openai')
+    expect(openai.region).toBe('global')
+    expect(openai.image).toBeUndefined()
+    expect(openai.title).toBe('New Frontier Reasoning Model')
+
+    const [deepmind] = parseDeepMind(sampleRss.replace('https://openai.com', 'https://deepmind.google'))
+    expect(deepmind.source).toBe('deepmind')
+    expect(deepmind.region).toBe('global')
+
+    const [tc] = parseTechCrunch(sampleRss.replace('https://openai.com', 'https://techcrunch.com'))
+    expect(tc.source).toBe('techcrunch')
+    expect(tc.region).toBe('global')
+  })
+
+  it('parses Hugging Face in both RSS and Atom formats', () => {
+    const [rssItem] = parseHuggingFace(sampleRss.replace('https://openai.com', 'https://huggingface.co'))
+    expect(rssItem.source).toBe('huggingface')
+    expect(rssItem.image).toBeUndefined()
+
+    const [atomItem] = parseHuggingFace(sampleAtom)
+    expect(atomItem.source).toBe('huggingface')
+    expect(atomItem.url).toBe('https://huggingface.co/blog/open-release')
+    expect(atomItem.meta).toBe('HF Team')
   })
 })
 
@@ -383,8 +416,6 @@ describe('mergeNews', () => {
   })
 
   it('caps each publisher, so one loud feed cannot own the board', () => {
-    // The Indian Express really does return 200 items. Newest-first with no
-    // per-source cap, it would take every slot.
     const many = Array.from({ length: 50 }, (_, n) =>
       item(
         `https://indianexpress.com/${n}`,
@@ -395,7 +426,6 @@ describe('mergeNews', () => {
     )
     const merged = mergeNews([many])
     expect(merged).toHaveLength(MAX_PER_SOURCE)
-    // Newest first, so the cap keeps the freshest ten and not an arbitrary ten.
     expect(merged[0].url).toBe('https://indianexpress.com/49')
   })
 
@@ -476,12 +506,9 @@ describe('mergeNews', () => {
       expect(merged.filter((i) => i.source === source).length).toBeGreaterThan(0)
       expect(merged.filter((i) => i.source === source).length).toBeLessThanOrEqual(MAX_PER_SOURCE)
     }
-    // Both regions actually make it onto the board.
     expect(merged.filter((i) => i.region === 'india').length).toBeGreaterThan(0)
     expect(merged.filter((i) => i.region === 'global').length).toBeGreaterThan(0)
-    // And the region is never something other than the source's own.
     for (const i of merged) expect(i.region).toBe(SOURCE_REGION[i.source])
-    // Items with no image survive the merge; the board renders them as text.
     expect(merged.some((i) => !i.image)).toBe(true)
     const stamps = merged.map((i) => i.published!)
     expect([...stamps].sort().reverse()).toEqual(stamps)

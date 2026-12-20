@@ -1,5 +1,15 @@
-/** Every feed source the app reads. The four `news` sources carry images. */
-export type FeedSource = 'arxiv' | 'hn' | 'ars' | 'verge' | 'medianama' | 'indianexpress'
+/** Every feed source the app reads. News sources may carry images; labs/HN/arXiv are text-only. */
+export type FeedSource =
+  | 'arxiv'
+  | 'hn'
+  | 'ars'
+  | 'verge'
+  | 'openai'
+  | 'deepmind'
+  | 'huggingface'
+  | 'techcrunch'
+  | 'medianama'
+  | 'indianexpress'
 
 /**
  * Where a source reports from. This is a property of the publisher, not of the
@@ -26,8 +36,10 @@ export interface FeedItem {
    * readout falls back to `date`.
    */
   published?: string
-  /** Article image, absolute https URL. Only the news sources have one. */
+  /** Article image, absolute https URL. Only allowlisted news sources have one. */
   image?: string
+  /** Upvote / score signal when available (e.g. Hacker News points). */
+  points?: number
   meta?: string
 }
 

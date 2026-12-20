@@ -1,15 +1,11 @@
 import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { parseArxiv } from '@/lib/feed/arxiv'
-import { parseHn, hnUrls, mergeHnPayloads } from '@/lib/feed/hn'
+import { parseHn, hnUrls, hnHotScore, mergeHnPayloads } from '@/lib/feed/hn'
 
 const xml = readFileSync('tests/fixtures/arxiv.xml', 'utf8')
 const hnJson = JSON.parse(readFileSync('tests/fixtures/hn.json', 'utf8'))
 
-// Derived from the fixture's own data rather than the wall clock, so this
-// test suite never ages out as real time passes: whatever `now` the fixture
-// was captured under, its own newest `published` date is always within the
-// 7-day window measured from itself.
 const now = [...xml.matchAll(/<published>(\d{4}-\d{2}-\d{2})/g)]
   .map((m) => m[1])
   .reduce((a, b) => (a > b ? a : b))
@@ -64,64 +60,90 @@ describe('parseArxiv', () => {
 })
 
 describe('hnUrls', () => {
-  it('builds one URL per search term, each with typoTolerance off, a points floor, and a recency filter', () => {
+  it('builds one URL per hot AI search term with popularity search, typoTolerance off, points floor, and recency filter', () => {
     const urls = hnUrls(new Date('2026-09-06T00:00:00Z'))
-    expect(urls).toHaveLength(6)
+    expect(urls).toHaveLength(10)
     for (const url of urls) {
+      expect(url).toContain('https://hn.algolia.com/api/v1/search?query=')
       expect(url).toContain('tags=story')
       expect(url).toContain('typoTolerance=false')
-      expect(url).toMatch(/numericFilters=points>20,created_at_i>\d+/)
+      expect(url).toMatch(/numericFilters=points>25,created_at_i>\d+/)
     }
-    const terms = ['LLM', 'OpenAI', 'Anthropic', 'AI agents', 'language model', 'transformer']
+    const terms = [
+      'LLM',
+      'OpenAI',
+      'Anthropic',
+      'Claude',
+      'Gemini',
+      'DeepSeek',
+      'AI agents',
+      'Hugging Face',
+      'language model',
+      'transformer',
+    ]
     for (const term of terms) {
       expect(urls.some((u) => u.includes(`query=${encodeURIComponent(term)}`))).toBe(true)
     }
-    // RAG was dropped as pure noise (see hn.ts comment) — must not silently reappear.
     expect(urls.some((u) => /query=RAG(&|$)/.test(u))).toBe(false)
   })
 
-  it('produces an identical URL set for two calls within the same 6-hour cache bucket', () => {
-    // Next's Data Cache keys a fetch() by URL. If the recency timestamp
-    // embedded in the URL changes on every call, the cache key is unique
-    // per request and the cache never hits. Two calls a few seconds apart,
-    // both inside the same bucket, must build byte-identical URLs.
+  it('produces an identical URL set for two calls within the same 30-minute cache bucket', () => {
     const first = hnUrls(new Date('2026-09-06T03:00:00Z'))
     const secondsLater = hnUrls(new Date('2026-09-06T03:00:07Z'))
     expect(secondsLater).toEqual(first)
 
-    const otherEdgeOfBucket = hnUrls(new Date('2026-09-06T05:59:59Z'))
+    const otherEdgeOfBucket = hnUrls(new Date('2026-09-06T03:29:59Z'))
     expect(otherEdgeOfBucket).toEqual(first)
   })
 
-  it('produces a different URL set once the call crosses into the next cache bucket', () => {
-    // Guards against a regression where the bucketing collapses to a
-    // hardcoded constant that ignores `now` entirely (which would also
-    // pass the "identical within a bucket" test above).
+  it('produces a different URL set once the call crosses into the next 30-minute bucket', () => {
     const first = hnUrls(new Date('2026-09-06T03:00:00Z'))
-    const nextBucket = hnUrls(new Date('2026-09-06T06:00:00Z'))
+    const nextBucket = hnUrls(new Date('2026-09-06T03:30:00Z'))
     expect(nextBucket).not.toEqual(first)
   })
 })
 
 describe('mergeHnPayloads', () => {
-  const shared = { objectID: '111', title: 'Shared story', created_at: '2026-09-05T00:00:00Z', points: 50, url: 'https://example.com/shared' }
-  const onlyInA = { objectID: '222', title: 'Only in payload A', created_at: '2026-09-04T00:00:00Z', points: 40 }
-  const onlyInB = { objectID: '333', title: 'Only in payload B', created_at: '2026-09-06T00:00:00Z', points: 30 }
-  const payloadA = { hits: [shared, onlyInA] }
-  const payloadB = { hits: [shared, onlyInB] }
+  const hot = {
+    objectID: '111',
+    title: 'Major AI model release',
+    created_at: '2026-09-06T08:00:00Z',
+    points: 420,
+    num_comments: 180,
+    url: 'https://example.com/shared',
+  }
+  const olderLow = {
+    objectID: '222',
+    title: 'Older low-points post',
+    created_at: '2026-09-04T00:00:00Z',
+    points: 40,
+  }
+  const newerLow = {
+    objectID: '333',
+    title: 'Newer low-points post',
+    created_at: '2026-09-06T09:00:00Z',
+    points: 30,
+  }
+  const payloadA = { hits: [{ ...hot, points: 300 }, olderLow] }
+  const payloadB = { hits: [hot, newerLow] }
 
-  it('dedupes a story that matches more than one search term', () => {
-    const items = mergeHnPayloads([payloadA, payloadB])
+  it('dedupes a story matching multiple terms and keeps the higher points snapshot', () => {
+    const items = mergeHnPayloads([payloadA, payloadB], new Date('2026-09-06T10:00:00Z'))
     const ids = items.map((i) => i.id)
     expect(ids.filter((id) => id === 'hn-111')).toHaveLength(1)
     expect(new Set(ids).size).toBe(ids.length)
+    expect(items.find((i) => i.id === 'hn-111')?.points).toBe(420)
     expect(ids).toContain('hn-222')
     expect(ids).toContain('hn-333')
   })
 
-  it('sorts the merged result by date descending', () => {
-    const items = mergeHnPayloads([payloadA, payloadB])
-    expect(items.map((i) => i.id)).toEqual(['hn-333', 'hn-111', 'hn-222'])
+  it('ranks merged results by time-decayed hotness score instead of raw timestamp', () => {
+    const ref = new Date('2026-09-06T10:00:00Z')
+    const items = mergeHnPayloads([payloadA, payloadB], ref)
+    expect(items.map((i) => i.id)).toEqual(['hn-111', 'hn-333', 'hn-222'])
+    expect(hnHotScore(420, hot.created_at, ref.getTime())).toBeGreaterThan(
+      hnHotScore(30, newerLow.created_at, ref.getTime()),
+    )
   })
 
   it('returns an empty array when every payload is malformed', () => {
@@ -130,14 +152,33 @@ describe('mergeHnPayloads', () => {
 })
 
 describe('parseHn', () => {
-  it('maps hits to feed items', () => {
+  it('maps hits to feed items with full published instant and points', () => {
     const items = parseHn(hnJson)
     expect(items.length).toBeGreaterThan(0)
     for (const i of items) {
       expect(i.source).toBe('hn')
       expect(i.url.startsWith('http')).toBe(true)
       expect(i.date).toMatch(/^\d{4}-\d{2}-\d{2}$/)
+      expect(i.published).toMatch(/^\d{4}-\d{2}-\d{2}T/)
     }
+  })
+
+  it('includes points and comments count in meta when present', () => {
+    const items = parseHn({
+      hits: [
+        {
+          objectID: '99',
+          title: 'Hot AI launch',
+          created_at: '2026-09-06T10:00:00Z',
+          points: 512,
+          num_comments: 204,
+          url: 'https://example.com/hot',
+        },
+      ],
+    })
+    expect(items[0].points).toBe(512)
+    expect(items[0].meta).toBe('512 points · 204 comments')
+    expect(items[0].published).toBe('2026-09-06T10:00:00.000Z')
   })
 
   it('falls back to the HN permalink when a story has no url', () => {

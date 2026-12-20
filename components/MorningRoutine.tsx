@@ -3,7 +3,8 @@
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import { todayIso } from '@/lib/date'
-import type { FeedItem, FeedResponse } from '@/lib/feed/types'
+import { SOURCE_LABEL } from '@/lib/feed/sources'
+import type { FeedItem, FeedResponse, FeedSource } from '@/lib/feed/types'
 import { computeStreaks } from '@/lib/hobbies/analytics'
 import { dailyAlgoFor, dailyPotdFor, MORNING_HABIT_IDS } from '@/lib/hobbies/morning'
 import { useHobbies } from '@/lib/hobbies/store'
@@ -67,7 +68,7 @@ function QuickActions({
         aria-label={`Mark ${label} done today`}
         aria-pressed={status === 'tick'}
         data-testid={`morning-tick-${habitId}`}
-        className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-[var(--radius-sm)] border transition-colors"
+        className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-[var(--radius-sm)] border transition-colors"
         style={{
           borderColor: status === 'tick' ? 'var(--positive)' : 'var(--panel-border)',
           color: status === 'tick' ? 'var(--positive)' : 'var(--text-muted)',
@@ -85,7 +86,7 @@ function QuickActions({
         aria-label={`Mark ${label} missed today`}
         aria-pressed={status === 'cross'}
         data-testid={`morning-cross-${habitId}`}
-        className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-[var(--radius-sm)] border transition-colors"
+        className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-[var(--radius-sm)] border transition-colors"
         style={{
           borderColor: status === 'cross' ? 'var(--danger)' : 'var(--panel-border)',
           color: status === 'cross' ? 'var(--danger)' : 'var(--text-muted)',
@@ -101,30 +102,94 @@ function QuickActions({
   )
 }
 
-function AiNewsBrief({ open }: { open: boolean }) {
+const MORNING_NEWS_CACHE_KEY = 'aeg.morningNews.v1'
+const MORNING_NEWS_TTL_MS = 15 * 60 * 1000
+const LAB_PRIORITY: FeedSource[] = ['openai', 'deepmind', 'huggingface', 'techcrunch', 'ars', 'verge']
+
+function readMorningNewsCache(): FeedItem[] | null {
+  try {
+    const raw = window.sessionStorage.getItem(MORNING_NEWS_CACHE_KEY)
+    if (!raw) return null
+    const parsed = JSON.parse(raw) as { items?: FeedItem[]; savedAt?: number }
+    if (!Array.isArray(parsed.items) || typeof parsed.savedAt !== 'number') return null
+    if (Date.now() - parsed.savedAt > MORNING_NEWS_TTL_MS) return null
+    return parsed.items.length > 0 ? parsed.items : null
+  } catch {
+    return null
+  }
+}
+
+function writeMorningNewsCache(items: FeedItem[]): void {
+  try {
+    window.sessionStorage.setItem(MORNING_NEWS_CACHE_KEY, JSON.stringify({ items, savedAt: Date.now() }))
+  } catch {
+    // Ignore storage errors.
+  }
+}
+
+function pickHotHeadlines(newsItems: FeedItem[], hnItems: FeedItem[]): FeedItem[] {
+  const topHn = hnItems.slice(0, 3)
+
+  const pickedNews: FeedItem[] = []
+  const seenSources = new Set<FeedSource>()
+  const sortedNews = [...newsItems].sort((a, b) => {
+    const pa = LAB_PRIORITY.indexOf(a.source)
+    const pb = LAB_PRIORITY.indexOf(b.source)
+    const wa = pa === -1 ? 99 : pa
+    const wb = pb === -1 ? 99 : pb
+    if (wa !== wb) return wa - wb
+    return (b.published ?? b.date).localeCompare(a.published ?? a.date)
+  })
+  for (const item of sortedNews) {
+    if (pickedNews.length >= 3) break
+    if (seenSources.has(item.source)) continue
+    seenSources.add(item.source)
+    pickedNews.push(item)
+  }
+
+  return [...topHn, ...pickedNews].slice(0, 6)
+}
+
+function AiNewsBrief() {
   const [items, setItems] = useState<FeedItem[]>([])
   const [state, setState] = useState<'idle' | 'ready' | 'error'>('idle')
 
   useEffect(() => {
-    if (!open || state !== 'idle') return
+    if (state !== 'idle') return
     let cancelled = false
+
+    const cached = readMorningNewsCache()
+    if (cached) {
+      Promise.resolve().then(() => {
+        if (cancelled) return
+        setItems(cached)
+        setState('ready')
+      })
+      return () => {
+        cancelled = true
+      }
+    }
 
     Promise.allSettled([
       fetch('/api/feed/news').then((r) => r.json() as Promise<FeedResponse>),
       fetch('/api/feed/hn').then((r) => r.json() as Promise<FeedResponse>),
     ])
-      .then((results) => {
+      .then(([newsRes, hnRes]) => {
         if (cancelled) return
-        const collected: FeedItem[] = []
-        for (const r of results) {
-          if (r.status === 'fulfilled' && Array.isArray(r.value.items)) {
-            collected.push(...r.value.items.slice(0, 3))
-          }
-        }
+        const newsItems =
+          newsRes.status === 'fulfilled' && Array.isArray(newsRes.value.items)
+            ? newsRes.value.items
+            : []
+        const hnItems =
+          hnRes.status === 'fulfilled' && Array.isArray(hnRes.value.items)
+            ? hnRes.value.items
+            : []
+        const collected = pickHotHeadlines(newsItems, hnItems)
         if (collected.length === 0) {
           setState('error')
         } else {
-          setItems(collected.slice(0, 6))
+          writeMorningNewsCache(collected)
+          setItems(collected)
           setState('ready')
         }
       })
@@ -135,9 +200,7 @@ function AiNewsBrief({ open }: { open: boolean }) {
     return () => {
       cancelled = true
     }
-  }, [open, state])
-
-  if (!open) return null
+  }, [state])
 
   return (
     <div
@@ -145,7 +208,7 @@ function AiNewsBrief({ open }: { open: boolean }) {
       className="surface-solid flex flex-col gap-2.5 rounded-[var(--radius-sm)] border border-[var(--panel-border)] p-3.5 text-sm"
     >
       {state === 'idle' ? (
-        <p className="text-xs text-[var(--text-muted)]">Loading top AI headlines…</p>
+        <p className="text-xs text-[var(--text-muted)]">Loading hot AI headlines…</p>
       ) : state === 'error' ? (
         <p className="text-xs text-[var(--text-muted)]">
           Headlines are unavailable right now.{' '}
@@ -158,23 +221,30 @@ function AiNewsBrief({ open }: { open: boolean }) {
           <ul className="flex flex-col gap-2">
             {items.map((item) => (
               <li key={item.id} className="flex items-start justify-between gap-2 text-xs">
-                <a
-                  href={item.url}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="min-w-0 leading-relaxed text-[var(--text)] hover:text-[var(--accent)] hover:underline"
-                >
-                  {item.title}
-                </a>
+                <div className="flex min-w-0 flex-col gap-0.5">
+                  <a
+                    href={item.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="min-w-0 leading-relaxed text-[var(--text)] hover:text-[var(--accent)] hover:underline"
+                  >
+                    {item.title}
+                  </a>
+                  {item.points ? (
+                    <span className="readout text-[11px] text-[var(--text-faint)]">
+                      {item.meta ?? `${item.points} points`}
+                    </span>
+                  ) : null}
+                </div>
                 <Tag variant="outline" className="shrink-0">
-                  {item.source}
+                  {SOURCE_LABEL[item.source]}
                 </Tag>
               </li>
             ))}
           </ul>
           <div className="border-t border-[var(--panel-border)] pt-2">
             <Link href="/feed" className="text-xs text-[var(--accent)] hover:underline">
-              Read all news in AI Feed →
+              Read all hot news in AI Feed →
             </Link>
           </div>
         </>
@@ -183,14 +253,6 @@ function AiNewsBrief({ open }: { open: boolean }) {
   )
 }
 
-/**
- * Morning Routine dashboard strip pinned on Today.
- *
- * Seeds three daily habits into the Hobbies store once (`Read AI News`,
- * `Daily POTD`, `Famous DSA Algorithm`) so ticking them here updates the
- * Hobbies tick/cross calendar and analytics automatically. Uses no `<h1>`
- * so `TodayTasks` keeps the route's single heading.
- */
 export default function MorningRoutine() {
   const hydrated = useHydrated()
   const ensureMorningHabits = useHobbies((s) => s.ensureMorningHabits)
@@ -249,10 +311,10 @@ export default function MorningRoutine() {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-3 text-xs">
-          <Link href="/hobbies" className="text-[var(--accent)] hover:underline">
+          <Link href="/hobbies" className="inline-flex min-h-11 items-center text-[var(--accent)] hover:underline">
             Works &amp; Calendar →
           </Link>
-          <Link href="/hobbies-analytics" className="text-[var(--text-muted)] hover:text-[var(--text)] hover:underline">
+          <Link href="/hobbies-analytics" className="inline-flex min-h-11 items-center text-[var(--text-muted)] hover:text-[var(--text)] hover:underline">
             Analytics
           </Link>
         </div>
@@ -261,7 +323,6 @@ export default function MorningRoutine() {
       <Meter value={pct} label="Morning routine progress" showValue={false} />
 
       <div className="flex flex-col gap-3">
-        {/* 1. AI News */}
         <div className="surface-solid flex flex-col gap-2.5 rounded-[var(--radius-sm)] border border-[var(--panel-border)] p-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -275,16 +336,16 @@ export default function MorningRoutine() {
                   onClick={() => toggleOpen('news')}
                   aria-expanded={openKey === 'news'}
                   data-testid="toggle-morning-news"
-                  className="cursor-pointer text-[var(--accent)] hover:underline"
+                  className="inline-flex min-h-11 cursor-pointer items-center text-[var(--accent)] hover:underline"
                 >
                   {openKey === 'news' ? 'Hide headlines' : 'Read top headlines'}
                 </button>
-                <Link href="/feed" className="hover:text-[var(--text)] hover:underline">
+                <Link href="/feed" className="inline-flex min-h-11 items-center hover:text-[var(--text)] hover:underline">
                   Full feed
                 </Link>
                 <Link
                   href={`/hobbies?work=${MORNING_HABIT_IDS.aiNews}`}
-                  className="hover:text-[var(--text)] hover:underline"
+                  className="inline-flex min-h-11 items-center hover:text-[var(--text)] hover:underline"
                 >
                   Calendar
                 </Link>
@@ -292,10 +353,9 @@ export default function MorningRoutine() {
             </div>
             <QuickActions habitId={MORNING_HABIT_IDS.aiNews} label="Read AI News" today={today} />
           </div>
-          <AiNewsBrief open={openKey === 'news'} />
+          {openKey === 'news' ? <AiNewsBrief /> : null}
         </div>
 
-        {/* 2. Daily POTD */}
         <div className="surface-solid flex flex-col gap-2.5 rounded-[var(--radius-sm)] border border-[var(--panel-border)] p-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -311,13 +371,13 @@ export default function MorningRoutine() {
                   onClick={() => toggleOpen('potd')}
                   aria-expanded={openKey === 'potd'}
                   data-testid="toggle-morning-potd"
-                  className="cursor-pointer text-[var(--accent)] hover:underline"
+                  className="inline-flex min-h-11 cursor-pointer items-center text-[var(--accent)] hover:underline"
                 >
                   {openKey === 'potd' ? 'Hide intuition & code' : 'Intuition, algorithm & code'}
                 </button>
                 <Link
                   href={`/hobbies?work=${MORNING_HABIT_IDS.potd}`}
-                  className="hover:text-[var(--text)] hover:underline"
+                  className="inline-flex min-h-11 items-center hover:text-[var(--text)] hover:underline"
                 >
                   Calendar
                 </Link>
@@ -328,7 +388,6 @@ export default function MorningRoutine() {
           {openKey === 'potd' ? <DsaApproachPanel problem={potd} /> : null}
         </div>
 
-        {/* 3. Famous DSA Algorithm */}
         <div className="surface-solid flex flex-col gap-2.5 rounded-[var(--radius-sm)] border border-[var(--panel-border)] p-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -343,13 +402,13 @@ export default function MorningRoutine() {
                   onClick={() => toggleOpen('algo')}
                   aria-expanded={openKey === 'algo'}
                   data-testid="toggle-morning-algo"
-                  className="cursor-pointer text-[var(--accent)] hover:underline"
+                  className="inline-flex min-h-11 cursor-pointer items-center text-[var(--accent)] hover:underline"
                 >
                   {openKey === 'algo' ? 'Hide intuition & code' : 'Intuition, steps & Python code'}
                 </button>
                 <Link
                   href={`/hobbies?work=${MORNING_HABIT_IDS.dsaAlgo}`}
-                  className="hover:text-[var(--text)] hover:underline"
+                  className="inline-flex min-h-11 items-center hover:text-[var(--text)] hover:underline"
                 >
                   Calendar
                 </Link>

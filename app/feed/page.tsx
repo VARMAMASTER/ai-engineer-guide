@@ -6,9 +6,9 @@ export const metadata: Metadata = {
 }
 
 /**
- * The heading and the standing copy are server-rendered and static — the feed
- * itself loads on the client. A publisher being slow or down changes what is
- * on the page, never whether the page arrives.
+ * The heading and standing copy are server-rendered and static — the feed
+ * itself loads on the client with stale-while-revalidate caching so repeat
+ * visits paint instantaneously.
  */
 export default function FeedPage() {
   return (
@@ -16,8 +16,8 @@ export default function FeedPage() {
       <div className="flex min-w-0 flex-col gap-1">
         <h1>AI Feed</h1>
         <p className="text-sm text-[var(--text-muted)]">
-          What shipped this week, from six sources at once — global and Indian. Skim it; the
-          curated Reading list is the one that is actually scheduled into the plan.
+          Hot AI discussions, primary lab releases (OpenAI, DeepMind, Hugging Face), breaking AI
+          news, arXiv papers, and Indian tech policy — ranked latest or hottest.
         </p>
       </div>
 
