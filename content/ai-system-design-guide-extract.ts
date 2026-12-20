@@ -36,6 +36,7 @@ export const extractedAiSystemDesignQuestions: AiSdQuestion[] = [
       ],
       wrapup: [
         'Compare brittle Selenium/DOM scrapers vs vision+accessibility computer-use agents and quantify contractor hours saved.',
+        'Explain when to migrate a stabilized UI step to a direct backend API as vendor endpoints become available.',
       ],
     },
     solution: {
@@ -120,6 +121,7 @@ export const extractedAiSystemDesignQuestions: AiSdQuestion[] = [
       ],
       wrapup: [
         'Summarize defense-in-depth across identity, transport, tool arguments, and untrusted tool outputs.',
+        'Discuss when live MCP federation beats centralized vector indexing and how to monitor policy denials.',
       ],
     },
     solution: {
@@ -204,6 +206,7 @@ export const extractedAiSystemDesignQuestions: AiSdQuestion[] = [
       ],
       wrapup: [
         'Trade off PR latency and per-PR spend against preventing silent quality regressions in production.',
+        'Explain how owning golden sets and judge prompts in Git insulates the team from eval vendor churn.',
       ],
     },
     solution: {
@@ -285,6 +288,7 @@ export const extractedAiSystemDesignQuestions: AiSdQuestion[] = [
       ],
       wrapup: [
         'Explain when a single well-prompted model beats multi-agent/advisor-executor overhead.',
+        'Identify the consult-rate and latency thresholds where switching back to a single frontier model is cheaper.',
       ],
     },
     solution: {
