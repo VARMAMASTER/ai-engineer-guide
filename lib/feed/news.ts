@@ -2,6 +2,15 @@ import { SOURCE_REGION } from './sources'
 import { clean, decodeEntities, tag, textTag, timestamp } from './xml'
 import type { FeedItem, FeedSource } from './types'
 
+/**
+ * Keyless RSS/Atom news sources — primary AI labs, breaking AI tech news, and
+ * Indian tech/policy coverage.
+ *
+ * Primary AI lab feeds (`openai`, `deepmind`, `huggingface`) and `techcrunch`
+ * intentionally omit remote `image` URLs so Next's image optimizer never fails
+ * on unallowlisted CDNs; `FeedBoard` renders them cleanly as crisp text cards.
+ */
+
 export const OPENAI_URL = 'https://openai.com/news/rss.xml'
 export const DEEPMIND_URL = 'https://deepmind.google/blog/rss.xml'
 export const HUGGINGFACE_URL = 'https://huggingface.co/blog/feed.xml'
@@ -12,7 +21,14 @@ export const MEDIANAMA_URL = 'https://www.medianama.com/tag/artificial-intellige
 export const INDIAN_EXPRESS_URL =
   'https://indianexpress.com/section/technology/artificial-intelligence/feed/'
 
+/** Hard cap on the merged news feed. */
 export const MAX_NEWS_ITEMS = 60
+
+/**
+ * Per-publisher cap, applied newest-first before the overall cap.
+ * Keeps loud publishers (like Indian Express or TechCrunch) from drowning out
+ * OpenAI, DeepMind, Hugging Face, and MediaNama.
+ */
 export const MAX_PER_SOURCE = 10
 
 const ITEM = /<item[\s>][\s\S]*?<\/item>/g
@@ -24,6 +40,7 @@ const IMG_SRC = /<img\b[^>]*?\ssrc="([^"]+)"/
 const ALTERNATE_LINK = /<link\b[^>]*\brel="alternate"[^>]*\bhref="([^"]+)"/
 const ANY_LINK_HREF = /<link\b[^>]*\bhref="([^"]+)"/
 
+/** An absolute https URL, or undefined — the UI renders a text card for undefined. */
 function imageUrl(raw: string | undefined): string | undefined {
   if (!raw) return undefined
   const url = decodeEntities(clean(raw))
@@ -56,7 +73,7 @@ function parseRss(
       date: when.date,
       published: when.iso,
       image: findImage ? imageUrl(findImage(block)) : undefined,
-      meta: textTag(block, 'dc:creator') || textTag(block, 'category') || defaultMeta,
+      meta: textTag(block, 'dc:creator') || defaultMeta,
     })
   }
   return items
@@ -90,46 +107,56 @@ function parseAtom(
   return items
 }
 
+/** Handles publishers that emit either RSS 2.0 `<item>` or Atom `<entry>`. */
 function parseRssOrAtom(xml: string, source: FeedSource, defaultMeta?: string): FeedItem[] {
   const rss = parseRss(xml, source, undefined, defaultMeta)
   if (rss.length > 0) return rss
   return parseAtom(xml, source, undefined, defaultMeta)
 }
 
+/** The wide `<media:content>` hero, falling back to the square thumbnail. */
 function mediaRssImage(block: string): string | undefined {
   return firstMatch(block, MEDIA_CONTENT) ?? firstMatch(block, MEDIA_THUMBNAIL)
 }
 
+/** OpenAI News official RSS feed. */
 export function parseOpenAi(xml: string): FeedItem[] {
   return parseRssOrAtom(xml, 'openai', 'OpenAI News')
 }
 
+/** Google DeepMind blog RSS feed. */
 export function parseDeepMind(xml: string): FeedItem[] {
   return parseRssOrAtom(xml, 'deepmind', 'DeepMind Blog')
 }
 
+/** Hugging Face blog RSS/Atom feed. */
 export function parseHuggingFace(xml: string): FeedItem[] {
   return parseRssOrAtom(xml, 'huggingface', 'Hugging Face Blog')
 }
 
+/** TechCrunch AI category RSS feed. */
 export function parseTechCrunch(xml: string): FeedItem[] {
   return parseRssOrAtom(xml, 'techcrunch', 'TechCrunch AI')
 }
 
+/** Ars Technica's AI feed: RSS 2.0 with Media RSS image tags. */
 export function parseArs(xml: string): FeedItem[] {
   return parseRss(xml, 'ars', mediaRssImage)
 }
 
+/** The Indian Express AI section: RSS 2.0, Media RSS, ~200 items deep. */
 export function parseIndianExpress(xml: string): FeedItem[] {
   return parseRss(xml, 'indianexpress', mediaRssImage)
 }
 
+/** MediaNama's AI tag feed: RSS 2.0, no Media RSS, frequently no image. */
 export function parseMedianama(xml: string): FeedItem[] {
   return parseRss(xml, 'medianama', (block) =>
     firstMatch(`${tag(block, 'content:encoded')}\n${tag(block, 'description')}`, IMG_SRC),
   )
 }
 
+/** The Verge's AI feed: Atom, with the image only inside the content HTML. */
 export function parseVerge(xml: string): FeedItem[] {
   const items: FeedItem[] = []
   for (const block of xml.match(ENTRY) ?? []) {
@@ -182,6 +209,13 @@ function sameStory(a: Set<string>, b: Set<string>): boolean {
   return union > 0 && shared / union >= TITLE_SIMILARITY
 }
 
+/**
+ * Merge parsed source lists into the news feed:
+ *   1. Dedupe by URL.
+ *   2. Collapse near-identical headlines across publishers, keeping the earliest.
+ *   3. Sort newest first.
+ *   4. Cap per publisher (`MAX_PER_SOURCE`) and overall (`MAX_NEWS_ITEMS`).
+ */
 export function mergeNews(lists: FeedItem[][]): FeedItem[] {
   const byUrl = new Map<string, FeedItem>()
   for (const list of lists) {
