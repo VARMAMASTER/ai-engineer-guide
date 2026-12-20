@@ -4,18 +4,25 @@ import Link from 'next/link'
 import Meter from './Meter'
 import { content } from '@/lib/content/index'
 import { slugOf } from '@/lib/content/ids'
-import type { SdPattern } from '@/lib/content/schema'
 import { useProgress } from '@/lib/progress/store'
 import { useHydrated } from '@/lib/progress/useHydrated'
 
+interface PatternCardData {
+  id: string
+  name: string
+  order: number
+}
+
 interface CardProps {
-  pattern: SdPattern
+  pattern: PatternCardData
   completed: Record<string, string>
   hydrated: boolean
 }
 
 function PatternCard({ pattern, completed, hydrated }: CardProps) {
-  const questions = content.sdQuestions.filter((q) => q.patternId === pattern.id)
+  const questions = pattern.id.startsWith('aisdp-')
+    ? content.aiSdQuestions.filter((q) => q.patternId === pattern.id)
+    : content.sdQuestions.filter((q) => q.patternId === pattern.id)
   const done = hydrated ? questions.filter((q) => completed[q.id]).length : 0
 
   return (
@@ -33,7 +40,7 @@ function PatternCard({ pattern, completed, hydrated }: CardProps) {
 
 interface GroupProps {
   title: string
-  patterns: SdPattern[]
+  patterns: PatternCardData[]
   completed: Record<string, string>
   hydrated: boolean
 }
@@ -69,6 +76,7 @@ export default function SdIndex() {
   const ml = content.sdPatterns
     .filter((p) => p.group === 'ml')
     .sort((a, b) => a.order - b.order)
+  const aiEng = [...content.aiSdPatterns].sort((a, b) => a.order - b.order)
 
   return (
     <div className="flex flex-col gap-8">
@@ -78,6 +86,12 @@ export default function SdIndex() {
       </div>
       <PatternGroup title="General" patterns={general} completed={completed} hydrated={hydrated} />
       <PatternGroup title="ML & LLM" patterns={ml} completed={completed} hydrated={hydrated} />
+      <PatternGroup
+        title="AI Engineer System Design"
+        patterns={aiEng}
+        completed={completed}
+        hydrated={hydrated}
+      />
     </div>
   )
 }

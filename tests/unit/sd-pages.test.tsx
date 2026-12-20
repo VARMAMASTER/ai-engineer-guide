@@ -58,11 +58,12 @@ beforeEach(() => {
 })
 
 describe('System design index', () => {
-  it('shows a General group and an ML group of ten each', () => {
+  it('shows General, ML & LLM, and AI Engineer System Design groups', () => {
     render(<SdIndex />)
     expect(screen.getByRole('heading', { name: /general/i })).toBeDefined()
     expect(screen.getByRole('heading', { name: /ml (and|&) llm/i })).toBeDefined()
-    expect(screen.getAllByRole('link')).toHaveLength(20)
+    expect(screen.getByRole('heading', { name: /ai engineer system design/i })).toBeDefined()
+    expect(screen.getAllByRole('link')).toHaveLength(28)
   })
 })
 
