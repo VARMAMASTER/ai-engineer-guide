@@ -45,10 +45,10 @@ export default function DashboardOverview() {
   return (
     <div className="flex min-w-0 flex-col gap-4">
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4" aria-label="Dashboard summary">
-        <Stat label="Morning routine" value={`${morningDone} / 3`} hint="today" />
-        <Stat label="Active streaks" value={activeStreaks} hint={`${items.length} works`} />
-        <Stat label="Plan day" value={startDate ? `${day} / 180` : 'Not set'} hint="6-month track" />
-        <Stat label="Study logged" value={`${completedCount}`} hint={`${totalHours}h total`} />
+        <Stat label="Morning routine" value={`${morningDone} / 3`} unit="today" />
+        <Stat label="Active streaks" value={activeStreaks} unit={`${items.length} works`} />
+        <Stat label="Plan day" value={startDate ? `${day} / 180` : 'Not set'} unit="6-month track" />
+        <Stat label="Study logged" value={`${completedCount}`} unit={`${totalHours}h total`} />
       </div>
 
       <div className="grid grid-cols-2 gap-2.5 md:grid-cols-4">

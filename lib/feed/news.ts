@@ -56,7 +56,7 @@ function parseRss(
       date: when.date,
       published: when.iso,
       image: findImage ? imageUrl(findImage(block)) : undefined,
-      meta: textTag(block, 'dc:creator') || textTag(block, 'category') || defaultMeta,
+      meta: textTag(block, 'dc:creator') || defaultMeta,
     })
   }
   return items
