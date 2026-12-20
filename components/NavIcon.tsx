@@ -234,6 +234,22 @@ const PATHS: Record<string, React.ReactNode> = {
       <path d="M16 8.5h3v3" />
     </>
   ),
+  // Dashboard workspace — a four-tile overview grid.
+  dashboard: (
+    <>
+      <rect x="3.5" y="3.5" width="7.2" height="7.2" rx="1.6" />
+      <rect x="13.3" y="3.5" width="7.2" height="7.2" rx="1.6" />
+      <rect x="3.5" y="13.3" width="7.2" height="7.2" rx="1.6" />
+      <rect x="13.3" y="13.3" width="7.2" height="7.2" rx="1.6" />
+    </>
+  ),
+  // Dashboard Overview — an activity pulse inside a frame.
+  '/dashboard': (
+    <>
+      <rect x="3.5" y="4.5" width="17" height="15" rx="2.5" />
+      <path d="M7 14l3-3.5 3 2.5 4-5" />
+    </>
+  ),
   // Account — a person. Shown in the top bar only once signed in, so this
   // glyph is the one visible confirmation that logging in did something.
   '/account': (
@@ -244,13 +260,6 @@ const PATHS: Record<string, React.ReactNode> = {
   ),
 }
 
-/**
- * Every key that has a glyph.
- *
- * Exported so a test can hold the nav model against it. A missing key renders
- * nothing at all — which is exactly how the Today tab shipped iconless for one
- * commit, visible only to someone actually looking at the tab bar.
- */
 export const NAV_ICON_NAMES = Object.keys(PATHS)
 
 export default function NavIcon({ name, className }: { name: string; className?: string }) {
