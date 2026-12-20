@@ -1,4 +1,5 @@
 import type { DsaPattern, DsaProblem } from '@/lib/content/schema'
+import { striverDsaProblems } from './dsa-striver'
 
 export const dsaPatterns: DsaPattern[] = [
   {
@@ -6764,4 +6765,5 @@ wrapping integers, so the guard must be predictive.`,
       'What if trailing zeros must be preserved, so 1200 reverses to 0021?',
     ],
   },
+  ...striverDsaProblems,
 ]
