@@ -1,18 +1,12 @@
 import { expect, type Locator, type Page, type TestInfo } from '@playwright/test'
 import { ALL_TABS, SETTINGS_ITEM, workspaceFor } from '../../lib/nav'
 
-/** The raw key the zustand persist middleware writes under. */
 export const STORAGE_KEY = 'aeg.progress.v1'
 
-/**
- * Every URL the app serves a page at: the static routes plus one concrete
- * example of each dynamic segment — the set spec section 11.2 requires the
- * route and responsive specs to walk. Counts are asserted by derivation in
- * routes.spec.ts rather than written out here.
- */
 export const STATIC_ROUTES = [
   '/',
   '/today',
+  '/dashboard',
   '/roadmap',
   '/courses',
   '/dsa',
@@ -30,32 +24,19 @@ export const STATIC_ROUTES = [
   '/revise',
   '/revise/sheets',
   '/settings',
-  // The Syllabus workspace's three tabs.
   '/syllabus',
   '/capstones',
   '/job-market',
-  // Personal content, but a public page: signed out it renders a sign-in prompt.
   '/question-bank',
-  // The Hobbies workspace's two tabs.
   '/hobbies',
   '/hobbies-analytics',
-  // The two auth pages. Public by definition, so they belong in the sweep like
-  // anything else — they are the highest-risk surface for a missing label or a
-  // heading that only appears after hydration.
   '/sign-in',
   '/sign-up',
-  // The component gallery. Not in the nav — it is a reference surface — but a
-  // real route, so it is held to the same bar as every other page.
   '/kit',
-  // The service worker's navigation fallback. It is a real route, so the
-  // sweep holds it to the same h1-without-JS bar as every other page.
   '/offline',
 ] as const
 
 export const DYNAMIC_ROUTES = [
-  // A course's contents, and a part of it. Part VI is the one with the DPO
-  // loss in it — display maths, a Mermaid diagram and several wide tables on
-  // one page, which makes it the most load-bearing single page in the sweep.
   '/courses/neural-networks-end-to-end',
   '/courses/neural-networks-end-to-end/part-vi',
   '/cs-fundamentals/networking',
@@ -68,17 +49,13 @@ export const DYNAMIC_ROUTES = [
   '/projects/rag',
   '/revise/transformers',
   '/companies/google',
-  // A syllabus chapter, and a topic article: chapter 7 (RAG) has the widest
-  // tables and the longest code lines of the 22.
   '/syllabus/7',
   '/syllabus/7/7-1-1',
-  // A module read as notes: every article of 7.1 on one page.
   '/syllabus/7/notes/7-1',
 ] as const
 
 export const ALL_ROUTES = [...STATIC_ROUTES, ...DYNAMIC_ROUTES]
 
-/** Day 1 of the plan, straight out of `content/plan.ts`. */
 export const DAY_1 = {
   problems: ['Contains Duplicate', 'Valid Anagram'],
   firstProblemId: 'dsa-217-contains-duplicate',
@@ -97,7 +74,6 @@ export interface Seed {
   theme?: ThemeChoice
 }
 
-/** Local calendar date, matching `lib/date.ts` — the test process and the browser share a clock. */
 export function todayIso(): string {
   const n = new Date()
   return `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}-${String(n.getDate()).padStart(2, '0')}`
@@ -114,12 +90,6 @@ export function isMonday(iso: string): boolean {
   return new Date(Date.UTC(y, m - 1, d)).getUTCDay() === 1
 }
 
-/**
- * The exact envelope zustand's persist middleware writes: the partialized blob
- * under `state`, with the middleware's own migration version alongside it. The
- * blocking theme script in `<head>` reads this shape directly, so the tests
- * have to produce it verbatim rather than driving the UI to build it.
- */
 export function envelope(seed: Seed = {}): string {
   return JSON.stringify({
     state: {
@@ -133,15 +103,6 @@ export function envelope(seed: Seed = {}): string {
   })
 }
 
-/**
- * Install progress state before a single line of app script runs.
- *
- * Init scripts re-run on every document, so this seeds exactly once per tab and
- * then gets out of the way — otherwise a `reload()` would quietly restore the
- * starting blob and every persistence assertion would be testing the seed
- * rather than the store. The latch lives in sessionStorage, which survives a
- * reload and dies with the tab.
- */
 export async function seedProgress(page: Page, seed: Seed = {}): Promise<void> {
   await page.addInitScript(
     ([key, value]) => {
@@ -154,7 +115,6 @@ export async function seedProgress(page: Page, seed: Seed = {}): Promise<void> {
   )
 }
 
-/** Seed a start date of today, so Today renders day 1 of the plan. */
 export async function seedDayOne(page: Page, extra: Seed = {}): Promise<void> {
   await seedProgress(page, { startDate: todayIso(), ...extra })
 }
@@ -169,30 +129,19 @@ export async function readStoredBlob(page: Page): Promise<{
   return JSON.parse(raw!).state
 }
 
-/** True when the current project is the 390x844 phone. */
 export function isMobile(testInfo: TestInfo): boolean {
   return testInfo.project.name === 'mobile'
 }
 
-/**
- * Navigate the way a user does — through the shell — rather than with a fresh
- * document load. Cross-page state sharing is only interesting if it survives a
- * client-side transition, and a `goto` would hide a store that only agrees
- * because it re-read storage.
- */
-/** Every tab in every workspace, derived from the nav model. */
 export const SECTION_HREFS = ALL_TABS.map((t) => t.href)
 
 export async function navigateInApp(page: Page, testInfo: TestInfo, href: string): Promise<void> {
-  // Settings belongs to no workspace; it hangs off the top bar at every width.
   if (href === SETTINGS_ITEM.href) {
     await page.getByTestId('settings-link').click()
     await page.waitForURL(`**${href}`)
     return
   }
 
-  // Two levels, two taps: switch to the workspace that owns the tab, then
-  // pick the tab from that workspace's list.
   const workspace = workspaceFor(href)
   if (!workspace) throw new Error(`${href} is in no workspace`)
   const mobile = isMobile(testInfo)
@@ -205,7 +154,6 @@ export async function navigateInApp(page: Page, testInfo: TestInfo, href: string
       await expect(link).toHaveAttribute('data-active', 'true')
     }
   } else if ((await page.getByTestId('workspace-name').textContent()) !== workspace.label) {
-    // Desktop: the workspaces live in the rail's dropdown.
     await page.getByTestId('workspace-menu-button').click()
     await page.getByTestId('workspace-menu').locator(`a[data-workspace="${workspace.id}"]`).click()
     await expect(page.getByTestId('workspace-name')).toHaveText(workspace.label)
@@ -214,11 +162,6 @@ export async function navigateInApp(page: Page, testInfo: TestInfo, href: string
   await page.waitForURL(`**${href}`)
 }
 
-/**
- * The Today page is hydrated once its day readout (or the setup card) is on
- * screen. The page's own `h1` ("Today") is static and server-rendered, so it
- * is visible before hydration too and cannot be used as the ready signal.
- */
 export async function waitForToday(page: Page): Promise<void> {
   await expect(
     page
@@ -227,14 +170,12 @@ export async function waitForToday(page: Page): Promise<void> {
   ).toBeVisible()
 }
 
-/** A meter's completed value, read from the progressbar the label names. */
 export async function meterValue(page: Page, label: string): Promise<number> {
   const bar = page.getByRole('progressbar', { name: label })
   await expect(bar).toBeVisible()
   return Number(await bar.getAttribute('aria-valuenow'))
 }
 
-/** The completion row for a given content id, wherever it is rendered. */
 export function rowFor(page: Page, itemId: string): Locator {
   return page.locator(`label[data-item-id="${itemId}"]`)
 }
@@ -244,16 +185,6 @@ export async function expectChecked(page: Page, itemId: string, checked: boolean
   await expect(row).toHaveAttribute('data-completed', checked ? 'true' : 'false')
   await expect(row.locator('input[type="checkbox"]')).toBeChecked({ checked })
 }
-
-/* ---------------------------------------------------------------------------
- * Rendered-pixel colour sampling
- *
- * The palette is not the page. A previous contrast test in this project passed
- * while the app rendered white, because it read CSS variables instead of what
- * the browser actually painted. Everything below works from a screenshot: the
- * PNG is decoded inside the browser onto a canvas and averaged, so the value
- * returned is composited glass, ground wash, backdrop blur and all.
- * ------------------------------------------------------------------------- */
 
 export type Rgb = [number, number, number]
 

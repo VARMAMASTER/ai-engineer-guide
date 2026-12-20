@@ -59,6 +59,13 @@ export const WORKSPACES: NavWorkspace[] = [
     ],
   },
   {
+    id: 'dashboard',
+    label: 'Dashboard',
+    short: 'Dash',
+    blurb: 'Morning routine, hot AI news, POTD and streaks',
+    tabs: [{ href: '/dashboard', label: 'Overview', short: 'Overview' }],
+  },
+  {
     id: 'prep',
     label: 'Interview Prep',
     short: 'Prep',

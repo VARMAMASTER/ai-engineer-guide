@@ -14,8 +14,15 @@ import {
 import { NAV_ICON_NAMES } from '@/components/NavIcon'
 
 describe('workspaces', () => {
-  it('is Plan, Interview Prep, AI Engineering, Syllabus and Hobbies, in switcher order', () => {
-    expect(WORKSPACES.map((w) => w.id)).toEqual(['plan', 'prep', 'ai', 'syllabus', 'hobbies'])
+  it('is Plan, Dashboard, Interview Prep, AI Engineering, Syllabus and Hobbies, in switcher order', () => {
+    expect(WORKSPACES.map((w) => w.id)).toEqual([
+      'plan',
+      'dashboard',
+      'prep',
+      'ai',
+      'syllabus',
+      'hobbies',
+    ])
   })
 
   it('keeps every tab-bar label under 10 characters', () => {
@@ -39,7 +46,7 @@ describe('tabs', () => {
   it('places every study page in exactly one workspace', () => {
     expect(ALL_TABS.map((t) => t.href).sort()).toEqual(
       [
-        '/today', '/roadmap', '/courses', '/dsa', '/system-design', '/lld', '/ai-ml',
+        '/today', '/dashboard', '/roadmap', '/courses', '/dsa', '/system-design', '/lld', '/ai-ml',
         '/projects', '/reading', '/feed', '/cs-fundamentals', '/hardware',
         '/behavioural', '/companies', '/mock', '/revise',
         '/syllabus', '/capstones', '/job-market', '/question-bank',
@@ -54,8 +61,6 @@ describe('tabs', () => {
   })
 
   it('never lets one tab prefix-match another in the same workspace', () => {
-    // isActive is a prefix match, so a tab nested under a sibling tab would
-    // light both. The syllabus keeps its other tabs at the top level for this.
     for (const w of WORKSPACES) {
       for (const a of w.tabs) {
         for (const b of w.tabs) {
@@ -100,7 +105,6 @@ describe('nav icons', () => {
       ...WORKSPACES.map((w) => w.id),
       ...ALL_TABS.map((t) => t.href),
       SETTINGS_ITEM.href,
-      // Top-bar chrome shown only when signed in, like Settings.
       '/account',
     ])
     expect(NAV_ICON_NAMES.filter((name) => !used.has(name))).toEqual([])
