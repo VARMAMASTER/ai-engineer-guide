@@ -95,12 +95,13 @@ test.describe('system design framework', () => {
     expect(GENERAL_ONLY.filter((s) => ML_ONLY.includes(s))).toEqual([])
   })
 
-  test('the index groups patterns into General and ML/LLM', async ({ page }) => {
+  test('the index groups patterns into General, ML/LLM, and AI Engineer System Design', async ({ page }) => {
     await page.goto('/system-design')
     await expect(page.getByRole('heading', { level: 1, name: 'System Design' })).toBeVisible()
     await expect(page.getByRole('heading', { name: /General/ }).first()).toBeVisible()
     await expect(page.getByRole('heading', { name: /ML/ }).first()).toBeVisible()
-    await expect(page.locator('a[href^="/system-design/"]')).toHaveCount(20)
+    await expect(page.getByRole('heading', { name: /AI Engineer System Design/ }).first()).toBeVisible()
+    await expect(page.locator('a[href^="/system-design/"]')).toHaveCount(28)
   })
 
   test('a question checkbox is independent of the expansion state', async ({ page }) => {
